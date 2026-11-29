@@ -8,7 +8,8 @@ async function tokenCheck(req, res, next) {
     if (
       req.url !== "/api/v1/usuarios/login/" &&
       req.url !== "/api/v1/usuarios/refresh_token/" && 
-      req.url !== "/api/v1/opinion/add/" 
+      req.url !== "/api/v1/opinion/add/" && 
+      req.url !== "/api/v1/movil/insert/" 
     ) {
       
       const token =   req.headers.authorization?.split(" ")[1]; //req.headers.authorization// req.headers.authorization?.split(" ")[1]; //req.headers.authorization;
