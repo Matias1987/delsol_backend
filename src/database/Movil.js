@@ -61,8 +61,8 @@ const insert = (data, callback) => {
   const {
     vendedorId,
     sucursalId,
-    datosDni,
-    datosReceta,
+    dni,
+    receta,
   } = data;
 
   console.log(JSON.stringify(data));
@@ -76,8 +76,8 @@ const insert = (data, callback) => {
     return callback({ error: 1 });
   }
 
-  if(datosDni){
-    clienteNombre = datosDni.apellido ?? ", " + datosDni.nombre ?? ""
+  if(dni){
+    clienteNombre = dni.apellido ?? ", " + dni.nombre ?? ""
   }
   const sql = `
       INSERT INTO operaciones_movil (
@@ -96,8 +96,8 @@ const insert = (data, callback) => {
     vendedorId,
     sucursalId,
     clienteNombre || null,
-    datosDni ? JSON.stringify(datosDni) : null,
-    datosReceta ? JSON.stringify(datosReceta) : null,
+    dni ? JSON.stringify(dni) : null,
+    receta ? JSON.stringify(receta) : null,
     estado,
   ];
 
