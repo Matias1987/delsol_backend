@@ -59,22 +59,26 @@ const { doTransaction } = require("./helpers/queriesHelper");
  */
 const insert = (data, callback) => {
   const {
-    codigo,
     vendedorId,
     sucursalId,
-    clienteNombre,
     datosDni,
     datosReceta,
-    estado,
   } = data;
 
   console.log(JSON.stringify(data));
 
+  const codigo = "TEST";
+  const estado = "PENDIENTE";
+  let clienteNombre="";
+
   // Validación básica de campos obligatorios (NOT NULL en la tabla)
-  if (!codigo || vendedorId == null || sucursalId == null) {
+  if (vendedorId == null || sucursalId == null) {
     return callback({ error: 1 });
   }
 
+  if(datosDni){
+    clienteNombre = datosDni.apellido ?? ", " + datosDni.nombre ?? ""
+  }
   const sql = `
       INSERT INTO operaciones_movil (
         codigo,
@@ -94,7 +98,7 @@ const insert = (data, callback) => {
     clienteNombre || null,
     datosDni ? JSON.stringify(datosDni) : null,
     datosReceta ? JSON.stringify(datosReceta) : null,
-    estado || "PENDIENTE",
+    estado,
   ];
 
   //doTransaction is a helper with a try catch block.
