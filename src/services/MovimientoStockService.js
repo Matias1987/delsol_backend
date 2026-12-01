@@ -1,7 +1,9 @@
 const db = require("../database/MovimientoStock");
 export const registrarMovimiento = async (data) => {
-  return await db.registrarMovimiento(data);
+  return await db.registrarMovimientos(data);
 };
+
+
 /**
  *
  * includes filters:

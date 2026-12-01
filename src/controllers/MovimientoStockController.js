@@ -1,5 +1,20 @@
 const service = require("../services/MovimientoStockService");
 
+const registrarMovimiento = async (req, res) => {
+  try {
+    const movimientoId = await service.registrarMovimiento(req.body);
+    res.json({
+      ok: true,
+      movimientoId: movimientoId,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      ok: false,
+      message: error.message,
+    });
+  }
+};
 
 /**
  * response:
@@ -21,7 +36,7 @@ const service = require("../services/MovimientoStockService");
 } 
  */
 
-export const listarMovimientos = async (req, res) => {
+const listarMovimientos = async (req, res) => {
   try {
     const movimientos = await service.listar(req.query);
 
@@ -37,4 +52,9 @@ export const listarMovimientos = async (req, res) => {
       message: error.message,
     });
   }
+};
+
+module.exports = {
+  registrarMovimiento,
+  listarMovimientos,
 };

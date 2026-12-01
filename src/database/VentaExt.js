@@ -16,6 +16,8 @@ const {
   parse_venta_data,
 } = require("./queries/ventaQueries");
 
+const { registrarMovimientosVenta } = require("./MovimientoStock");
+
 const { verificar_cantidades_productos_v2 } = require("./StockExt");
 const {
   descontar_stock_recstock,
@@ -42,6 +44,8 @@ const ventas_mes_vendedor = (
 };
 
 const transaction_insert_venta = (data, callback) => {
+  console.log(data);
+
   console.log(
     "        _     __      _     \r\n       (_)___/ /   __(_)___ \r\n      / / __  / | / / / __ \\ \r\n     / / /_/ /| |/ / / /_/ /\r\n    /_/\\__,_/ |___/_/\\____/ \r\n                            ",
   );
@@ -160,6 +164,7 @@ const transaction_insert_venta = (data, callback) => {
     }
 
     //descontar stock
+    /*
     await desc_cantidades_stock_venta_v2(
       {
         idventa: insert_data_id,
@@ -167,7 +172,20 @@ const transaction_insert_venta = (data, callback) => {
         usuario_idusuario: id_usuario,
       },
       connection,
+    );*/
+
+    // Registrar movimientos de stock para la venta
+    const movimientosVenta = await registrarMovimientosVenta(
+      data,
+      insert_data_id,
+      connection,
     );
+
+    console.log(
+      "Movimientos de stock registrados para la venta:",
+      movimientosVenta,
+    );
+
     console.log("#############[Inserting venta - The End...]#############");
     return { insert_data_id };
   };

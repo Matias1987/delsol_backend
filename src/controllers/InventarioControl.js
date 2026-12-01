@@ -1,8 +1,7 @@
-const db = require("../database");
+const { doQueryV2 } = require("../database/helpers/queriesHelper");
 
 const crear = async (data) => {
-
-    const sql = `
+  const sql = `
         INSERT INTO inventario_control
         (
             sucursal_idsucursal,
@@ -20,26 +19,19 @@ const crear = async (data) => {
         )
     `;
 
-    const [result] =
-        await db.execute(sql, [
-            data.sucursal_idsucursal,
-            data.usuario_idusuario,
-            data.observaciones || null
-        ]);
+  const [result] = await doQueryV2(sql, [
+    data.sucursal_idsucursal,
+    data.usuario_idusuario,
+    data.observaciones || null,
+  ]);
 
-    return result.insertId;
+  return result.insertId;
 };
 
-const listar = async (
-    filtros = {}
-) => {
+const listar = async (filtros = {}) => {
+  const { estado, sucursalId } = filtros;
 
-    const {
-        estado,
-        sucursalId
-    } = filtros;
-
-    let sql = `
+  let sql = `
         SELECT
 
             ic.*,
@@ -61,62 +53,48 @@ const listar = async (
         WHERE 1 = 1
     `;
 
-    const params = [];
+  const params = [];
 
-    if (estado) {
-
-        sql += `
+  if (estado) {
+    sql += `
             AND ic.estado = ?
         `;
 
-        params.push(estado);
-    }
+    params.push(estado);
+  }
 
-    if (sucursalId) {
-
-        sql += `
+  if (sucursalId) {
+    sql += `
             AND ic.sucursal_idsucursal = ?
         `;
 
-        params.push(sucursalId);
-    }
+    params.push(sucursalId);
+  }
 
-    sql += `
+  sql += `
         ORDER BY ic.idcontrol DESC
     `;
 
-    const [rows] =
-        await db.execute(
-            sql,
-            params
-        );
+  const [rows] = await doQueryV2(sql, params);
 
-    return rows;
+  return rows;
 };
 
-const obtenerPorId = async (
-    idControl
-) => {
-
-    const [rows] =
-        await db.execute(
-            `
+const obtenerPorId = async (idControl) => {
+  const [rows] = await doQueryV2(
+    `
             SELECT *
             FROM inventario_control
             WHERE idcontrol = ?
             `,
-            [idControl]
-        );
+    [idControl],
+  );
 
-    return rows[0];
+  return rows[0];
 };
 
-const actualizar = async (
-    idControl,
-    data
-) => {
-
-    const sql = `
+const actualizar = async (idControl, data) => {
+  const sql = `
         UPDATE inventario_control
         SET
             observaciones = ?
@@ -124,23 +102,13 @@ const actualizar = async (
         AND estado = 'ABIERTO'
     `;
 
-    const [result] =
-        await db.execute(
-            sql,
-            [
-                data.observaciones,
-                idControl
-            ]
-        );
+  const [result] = await doQueryV2(sql, [data.observaciones, idControl]);
 
-    return result;
+  return result;
 };
 
-const finalizar = async (
-    idControl
-) => {
-
-    const sql = `
+const finalizar = async (idControl) => {
+  const sql = `
         UPDATE inventario_control
         SET
             estado = 'FINALIZADO',
@@ -149,19 +117,15 @@ const finalizar = async (
         AND estado = 'ABIERTO'
     `;
 
-    const [result] =
-        await db.execute(
-            sql,
-            [idControl]
-        );
+  const [result] = await doQueryV2(sql, [idControl]);
 
-    return result;
+  return result;
 };
 
 module.exports = {
-    crear,
-    listar,
-    obtenerPorId,
-    actualizar,
-    finalizar
+  crear,
+  listar,
+  obtenerPorId,
+  actualizar,
+  finalizar,
 };
