@@ -2,6 +2,7 @@ const mysql_connection = require("../lib/mysql_connection");
 const { doTransaction } = require("./helpers/queriesHelper");
 
 const envio_queries = require("./queries/envioQueries");
+const { registrarMovimientos } = require("./MovimientoStock");
 
 const obtenerEnvios = (callback) => {
   const connection = mysql_connection.getConnection();
@@ -25,77 +26,6 @@ const obtenerEnvios = (callback) => {
   );
   connection.end();
 };
-
-const agregar_envio = (data, callback) => {
-  console.log(JSON.stringify(data))
-  var _eid = -1;
-  const connection = mysql_connection.getConnection();
-  connection.connect();
-  let _query = `insert into envio (
-        sucursal_idsucursal,
-        usuario_idusuario,
-        cantidad_total,
-        sucursal_origen
-    )
-        values (${data.sucursal_idsucursal},${data.usuario_idusuario},${data.cantidad_total},${data.id_sucursal_origen})`;
-
-  console.log(_query)
-  connection.query(_query, (err, results) => {
-    if (err) {
-      console.error(err);
-      throw err;
-    }
-    _eid = results.insertId;
-    let values = "";
-    data.items.forEach((element) => {
-      values +=
-        (values == "" ? "" : ",") +
-        "(" +
-        results.insertId +
-        "," +
-        element.codigo_idcodigo +
-        "," +
-        element.cantidad +
-        ")";
-    });
-    //console.log("items: ", values)
-    connection.query(
-      "INSERT INTO `envio_has_stock` (`envio_idenvio`, `codigo_idcodigo`,  `cantidad`) VALUES " +
-        values +
-        ";",
-      values,
-
-      (err, res) => {
-        //console.error(err)
-
-        //descontar cantidades
-
-        connection.query(
-          `UPDATE 
-                stock s, 
-                envio_has_stock ehs,
-                envio e
-                SET 
-                s.cantidad = s.cantidad - ehs.cantidad,
-                s.modified_by=${data.usuario_idusuario}
-                WHERE
-                e.idenvio = ehs.envio_idenvio AND  
-                s.codigo_idcodigo = ehs.codigo_idcodigo AND
-                s.sucursal_idsucursal = ${data.id_sucursal_origen} AND 
-                ehs.envio_idenvio=${_eid} 
-                ;`,
-          (err, _resp) => {
-            callback(_eid);
-          },
-        );
-
-        connection.end();
-      },
-    );
-  });
-};
-
-const { registrarMovimientos } = require("./MovimientoStock");
 
 const agregar_envio_v2 = async (data, callback) => {
   const {
@@ -154,7 +84,7 @@ const agregar_envio_v2 = async (data, callback) => {
       usuarioId: usuario_idusuario,
 
       // egreso de stock
-      tipo: "ENVIO",
+      tipo: "TRANSFERENCIA_SALIDA",
 
       // negativo porque sale de la sucursal origen
       cantidad: -Number(item.cantidad),
@@ -183,10 +113,7 @@ const agregar_envio_v2 = async (data, callback) => {
 const detalle_envio = (idenvio, callback) => {
   const connection = mysql_connection.getConnection();
   connection.connect();
-  //console.log("getting details of envio: " + idenvio)
-  //console.log(envio_queries.queryDetalleEnvio(idenvio))
   connection.query(envio_queries.queryDetalleEnvio(idenvio), (err, results) => {
-    // console.log(JSON.stringify(results))
     return callback(results);
   });
   connection.end();
@@ -222,77 +149,68 @@ const obtener_envios_pendientes_sucursal = (idsucursal, callback) => {
   });
   connection.end();
 };
-//cargar envio en la sucursal destino
-const cargarEnvio = (idenvio, idsucursal, callback, idusuario = -1) => {
-  const connection = mysql_connection.getConnection();
-  connection.connect();
-  connection.query(
-    `select e.idenvio from envio e where e.idenvio=${idenvio} and e.estado='GENERADO'`,
-    (err, _resp) => {
-      if (_resp.length < 1) {
-        callback(_resp);
-        //ERROR, INSER EVENT ABOUT WHAT HAPPENED
-        connection.query(
-          `INSERT INTO evento ( detalle, fk_usuario, fk_sucursal, ref_id, tipo)  VALUES ( 'ERROR CARGAR ENVIO',NULL, ${idsucursal}, ${idenvio}, 'ENVIO ERROR');`,
-        );
 
-        connection.end();
-        return;
-      }
-      connection.query(
-        `INSERT ignore INTO stock (codigo_idcodigo,sucursal_idsucursal,cantidad)
-        ( SELECT ehs.codigo_idcodigo, ${idsucursal} , 0 FROM envio_has_stock ehs WHERE ehs.envio_idenvio =${idenvio} ) `,
-        (err, resp) => {
-          connection.query(
-            `UPDATE stock s, envio_has_stock ehs SET s.cantidad = s.cantidad + ehs.cantidad, modified_by=${idusuario}
-            WHERE s.sucursal_idsucursal = ${idsucursal} AND ehs.codigo_idcodigo = s.codigo_idcodigo AND ehs.envio_idenvio = ${idenvio};`,
-            (err, resp) => {
-              callback(resp);
-              connection.query(
-                `update envio e set e.estado = 'INGRESADO' where e.idenvio = ${idenvio};`,
-              );
-              connection.end();
-            },
-          );
-        },
-      );
-    },
-  );
+const cargarEnvioV2 = async (idenvio, idsucursal, callback, idusuario = -1) => {
+  const query_select_envio = `select e.idenvio from envio e where e.idenvio=? and e.estado='GENERADO'`;
+  const query_insert_stock = `INSERT ignore INTO stock (codigo_idcodigo,sucursal_idsucursal,cantidad)
+        ( SELECT ehs.codigo_idcodigo, ? , 0 FROM envio_has_stock ehs WHERE ehs.envio_idenvio =? ) `;
+  const update_envio = `update envio e set e.estado = 'INGRESADO' where e.idenvio = ?;`;
+  const query_envio_items = `SELECT ehs.idenvio_has_stock, ehs.codigo_idcodigo, ehs.cantidad FROM envio_has_stock ehs WHERE ehs.envio_idenvio = ?;`;
+
+  const __logic = async (connection) => {
+    await connection.query(query_select_envio, [idenvio]);
+    await connection.query(query_insert_stock, [idsucursal, idenvio]);
+    const [envioItems] = await connection.query(query_envio_items, [idenvio]);
+
+    await registrarMovimientos(
+      envioItems.map((item) => ({
+        productoId: item.codigo_idcodigo,
+        sucursalId: idsucursal,
+        usuarioId: idusuario,
+        cantidad: item.cantidad,
+        tipo: "TRANSFERENCIA_ENTRADA",
+        referenciaTabla: "envio",
+      })),
+      connection,
+    );
+
+    await connection.query(update_envio, [idenvio]);
+    return 1;
+  };
+
+  doTransaction(__logic, callback);
 };
 
-const anular_envio = (idenvio, callback, idusuario = -1) => {
-  //
-  const connection = mysql_connection.getConnection();
-  connection.connect();
-  //console.log(`select e.estado from envio e where e.idenvio=${idenvio};`)
-  //console.log(`update envio e set e.anulado = 1, e.estado='ANULADO' where e.idenvio=${idenvio}`);
-  connection.query(
-    `select e.estado, e.sucursal_origen from envio e where e.idenvio=${idenvio};`,
-    (err, rows) => {
-      if (rows.length > 0) {
-        if (rows[0].estado == "GENERADO") {
-          connection.query(
-            `update envio e set e.anulado = 1, e.estado='ANULADO' where e.idenvio=${idenvio};`,
-            (err, resp) => {
-              //callback(resp)
-            },
-          );
+const anular_envio_v2 = async (idenvio, callback, idusuario = -1) => {
+  const query_select_envio = `select e.estado, e.sucursal_origen from envio e where e.idenvio=?;`;
+  const query_update_envio = `update envio e set e.anulado = 1, e.estado='ANULADO' where e.idenvio=?;`;
+  const query_envio_items = `SELECT ehs.idenvio_has_stock, ehs.codigo_idcodigo, ehs.cantidad FROM envio_has_stock ehs WHERE ehs.envio_idenvio = ?;`;
+  const __logic = async (connection) => {
+    const [envioRows] = await connection.query(query_select_envio, [idenvio]);
+    if (envioRows.length < 1) {
+      return { msg: "error - envio no encontrado", status: "error" };
+    }
+    const _envio = envioRows[0];
+    if (_envio.estado !== "GENERADO") {
+      return { msg: "error - estado incorrecto", status: "error" };
+    }
+    await connection.query(query_update_envio, [idenvio]);
+    const [envioItems] = await connection.query(query_envio_items, [idenvio]);
+    await registrarMovimientos(
+      envioItems.map((item) => ({
+        productoId: item.codigo_idcodigo,
+        sucursalId: _envio.sucursal_origen,
+        usuarioId: idusuario,
+        cantidad: item.cantidad,
+        tipo: "TRANSFERENCIA_ANULACION",
+        referenciaTabla: "envio",
+      })),
+      connection,
+    );
+    return { msg: "envio anulado correctamente", status: "success" };
+  };
 
-          connection.query(
-            `UPDATE stock s, envio_has_stock ehs SET s.cantidad = s.cantidad + ehs.cantidad, s.modified_by=${idusuario}
-                WHERE s.sucursal_idsucursal = ${rows[0].sucursal_origen} AND ehs.codigo_idcodigo = s.codigo_idcodigo AND ehs.envio_idenvio = ${idenvio};`,
-            (err, resp) => {
-              callback(resp);
-            },
-          );
-        }
-      } else {
-        callback({ msg: "error - estado incorrecto", status: "error" });
-      }
-
-      connection.end();
-    },
-  );
+  doTransaction(__logic, callback);
 };
 
 const search_stock_envio = (data, callback) => {
@@ -358,13 +276,85 @@ const search_stock_envio = (data, callback) => {
 
 module.exports = {
   search_stock_envio,
-  anular_envio,
-  cargarEnvio,
+  anular_envio_v2,
+  cargarEnvioV2,
   obtener_envios_pendientes_sucursal,
-  agregar_envio,
   detalle_envio,
   lista_envios,
   obtenerEnvios,
   obtener_envios_codigo,
   agregar_envio_v2,
 };
+
+//cargar envio en la sucursal destino
+/*
+const cargarEnvio = (idenvio, idsucursal, callback, idusuario = -1) => {
+  const connection = mysql_connection.getConnection();
+  connection.connect();
+  connection.query(
+    `select e.idenvio from envio e where e.idenvio=${idenvio} and e.estado='GENERADO'`,
+    (err, _resp) => {
+      if (_resp.length < 1) {
+        callback(_resp);
+        //ERROR, INSER EVENT ABOUT WHAT HAPPENED
+        connection.query(
+          `INSERT INTO evento ( detalle, fk_usuario, fk_sucursal, ref_id, tipo)  VALUES ( 'ERROR CARGAR ENVIO',NULL, ${idsucursal}, ${idenvio}, 'ENVIO ERROR');`,
+        );
+
+        connection.end();
+        return;
+      }
+      connection.query(
+        `INSERT ignore INTO stock (codigo_idcodigo,sucursal_idsucursal,cantidad)
+        ( SELECT ehs.codigo_idcodigo, ${idsucursal} , 0 FROM envio_has_stock ehs WHERE ehs.envio_idenvio =${idenvio} ) `,
+        (err, resp) => {
+          connection.query(
+            `UPDATE stock s, envio_has_stock ehs SET s.cantidad = s.cantidad + ehs.cantidad, modified_by=${idusuario}
+            WHERE s.sucursal_idsucursal = ${idsucursal} AND ehs.codigo_idcodigo = s.codigo_idcodigo AND ehs.envio_idenvio = ${idenvio};`,
+            (err, resp) => {
+              callback(resp);
+              connection.query(
+                `update envio e set e.estado = 'INGRESADO' where e.idenvio = ${idenvio};`,
+              );
+              connection.end();
+            },
+          );
+        },
+      );
+    },
+  );
+};
+*/
+/*
+const anular_envio = (idenvio, callback, idusuario = -1) => {
+  const connection = mysql_connection.getConnection();
+  connection.connect();
+  connection.query(
+    `select e.estado, e.sucursal_origen from envio e where e.idenvio=${idenvio};`,
+    (err, rows) => {
+      if (rows.length > 0) {
+        if (rows[0].estado == "GENERADO") {
+          connection.query(
+            `update envio e set e.anulado = 1, e.estado='ANULADO' where e.idenvio=${idenvio};`,
+            (err, resp) => {
+              //callback(resp)
+            },
+          );
+
+          connection.query(
+            `UPDATE stock s, envio_has_stock ehs SET s.cantidad = s.cantidad + ehs.cantidad, s.modified_by=${idusuario}
+                WHERE s.sucursal_idsucursal = ${rows[0].sucursal_origen} AND ehs.codigo_idcodigo = s.codigo_idcodigo AND ehs.envio_idenvio = ${idenvio};`,
+            (err, resp) => {
+              callback(resp);
+            },
+          );
+        }
+      } else {
+        callback({ msg: "error - estado incorrecto", status: "error" });
+      }
+
+      connection.end();
+    },
+  );
+};
+*/

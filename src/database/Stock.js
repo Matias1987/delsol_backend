@@ -1,8 +1,12 @@
 const mysql_connection = require("../lib/mysql_connection");
-const { doQuery } = require("./helpers/queriesHelper");
+const { doQuery, doTransaction } = require("./helpers/queriesHelper");
+const { registrarMovimientos } = require("./MovimientoStock");
 
-const verificar_cantidades_productos = ({data, ignore_cristales }, callback) => {
- // console.log(JSON.stringify(data));
+const verificar_cantidades_productos = (
+  { data, ignore_cristales },
+  callback,
+) => {
+  // console.log(JSON.stringify(data));
   const doPush = (idx, obj, _arr) =>
     !obj.hasOwnProperty(idx)
       ? _arr
@@ -16,7 +20,7 @@ const verificar_cantidades_productos = ({data, ignore_cristales }, callback) => 
   var arr = [];
   switch (+data.tipo) {
     case 1: //DIRECTA
-    console.log("venta directa... adding")
+      console.log("venta directa... adding");
       productos.forEach((p) => {
         arr.push(p);
       });
@@ -72,10 +76,10 @@ const verificar_cantidades_productos = ({data, ignore_cristales }, callback) => 
       });
     }
   });
-  console.log("###################VALIDAR CANTIDAD################")
-  console.log(JSON.stringify(productos))
-  console.log(JSON.stringify(arr))
-  console.log("###########################################")
+  console.log("###################VALIDAR CANTIDAD################");
+  console.log(JSON.stringify(productos));
+  console.log(JSON.stringify(arr));
+  console.log("###########################################");
   var ids = "";
 
   codigos.forEach((c) => {
@@ -130,10 +134,9 @@ const verificar_cantidades_productos = ({data, ignore_cristales }, callback) => 
         }
       }
     }
-    console.log(JSON.stringify({ error: error, ref: c }))
+    console.log(JSON.stringify({ error: error, ref: c }));
     callback({ error: error, ref: c });
   });
-
 };
 
 const incrementar_cantidad = (data, callback) => {
@@ -156,7 +159,7 @@ const incrementar_cantidad = (data, callback) => {
   }
 
   //if idfactura exists..
-  if (data.fkfactura != -1) {
+  if (data.fkfactura && data.fkfactura != -1) {
     queries.push(`INSERT INTO codigo_factura (
             stock_codigo_idcodigo,
             factura_idfactura,
@@ -454,6 +457,16 @@ const agregar_stock_lote = (data, callback) => {
             SELECT ${data.sucursal}, c.idcodigo, 0 FROM codigo c WHERE c.codigo IN (${_codigos_str})
         )`;
 
+  const logic = async (connection) => {
+    await connection.query(query_insert_codigos);
+    await connection.query(query_insert_stock);
+    await connection.query(update_queries);
+    return { msg: "ok" };
+  };
+
+  doTransaction(logic, callback);
+
+  /*
   const connection = mysql_connection.getConnection();
 
   connection.connect();
@@ -464,7 +477,7 @@ const agregar_stock_lote = (data, callback) => {
         connection.end();
       });
     });
-  });
+  });*/
 };
 
 const obtener_stock_sucursal = (idsucursal, idcodigo, callback) => {
@@ -755,7 +768,10 @@ const obtener_stock_ventas = (filters, callback) => {
   });
   connection.end();
 };
-const obtener_stock_detalles_venta = ({ idcodigo, idsucursal, idcliente }, callback) => {
+const obtener_stock_detalles_venta = (
+  { idcodigo, idsucursal, idcliente },
+  callback,
+) => {
   const _query = `SELECT 
         c.idcodigo,
         s.cantidad, 
@@ -773,8 +789,7 @@ const obtener_stock_detalles_venta = ({ idcodigo, idsucursal, idcliente }, callb
         c.idcodigo = ${idcodigo} AND
         s.sucursal_idsucursal = ${idsucursal};`;
 
-        console.log(_query);
-
+  console.log(_query);
 
   doQuery(_query, (resp) => {
     callback(resp.data);
@@ -847,42 +862,62 @@ const modificar_cantidad = (data, callback) => {
   const _idfactura =
     typeof data.idfactura === "undefined" ? -1 : data.idfactura;
 
-  const _costo = typeof data.costo === "undefined" ? -1 : data.costo;
-
-  const _c = _costo > -1 ? ` , s.costo = ${data.costo} ` : "";
-
-  const query = `update stock s set s.cantidad=${data.cantidad} where s.sucursal_idsucursal=${data.fksucursal} and s.codigo_idcodigo=${data.idcodigo}`;
-
-  //console.log(query)
-  const connection = mysql_connection.getConnection();
-  connection.connect();
-  connection.query(query, (err, response) => {
-    callback(response);
-  });
-
-  if (_costo > -1) {
-    connection.query(
-      `UPDATE codigo c SET c.costo=${_costo} WHERE c.idcodigo=${data.idcodigo};`,
+  const logic = async (connection) => {
+    registrarMovimientos(
+      [
+        {
+          productoId: data.idcodigo,
+          usuarioId: data.fkusuario,
+          tipo: "CORRECCION",
+          cantidad: data.dif,
+          referenciaTabla: "stock",
+          referenciaId: data.idstock,
+          sucursalId: data.fksucursal,
+        },
+      ],
+      connection,
     );
-  }
 
-  const _cantidad = data?.cant_modif ? data?.cant_modif : data.cantidad;
+    const _costo = typeof data.costo === "undefined" ? -1 : data.costo;
 
-  if (_idfactura > 0) {
-    const query2 = `INSERT INTO codigo_factura (
+    if (_costo > -1) {
+      await connection.query(
+        `UPDATE codigo c SET c.costo=? WHERE c.idcodigo=?;`,
+        [_costo, data.idcodigo],
+      );
+    }
+
+    const _cantidad = data?.cant_modif ? data?.cant_modif : data.cantidad;
+    if (_idfactura > 0) {
+      const query2 = `INSERT INTO codigo_factura (
                 stock_codigo_idcodigo,
                 factura_idfactura,
                 cantidad,
                 costo)(
-                        SELECT c.idcodigo, '${data.idfactura}', '${
-                          _cantidad
-                        }', '${data.costo < 0 ? 0 : data.costo}' 
-                        FROM codigo c WHERE c.idcodigo IN (${data.idcodigo}));`;
-    //console.log(query2)
-    connection.query(query2, (err, response) => {});
-  }
+                        SELECT c.idcodigo, ?, ?, ?
+                        FROM codigo c WHERE c.idcodigo IN (?);`;
 
-  connection.end();
+      console.log(
+        connection.format(query2, [
+          data.idfactura,
+          _cantidad,
+          data.costo < 0 ? 0 : data.costo,
+          data.idcodigo,
+        ]),
+      );
+
+      await connection.query(query2, [
+        data.idfactura,
+        _cantidad,
+        data.costo < 0 ? 0 : data.costo,
+        data.idcodigo,
+      ]);
+    }
+
+    return { msg: "OK" };
+  };
+
+  doTransaction(logic, callback);
 };
 const modificar_cantidad_lista = (data, callback) => {
   var query = "";
@@ -972,63 +1007,18 @@ const distribuir_cantidad_a_sucursales = (data, callback) => {
   });
 };
 
-/**const verificar_cantidades_stock_sucursal = (data, callback) => {
-  var _quantities = [];
-  const prepare_qtty_array = (elements) => {
-    //accum by idcodigo
-    elements.forEach((e) => {
-      if (typeof _quantities[e.idcodigo] === "undefined") {
-        _quantities = {
-          ..._quantities,
-          [e.idcodigo]: { cantidad: e.cantidad, idcodigo: e.idcodigo },
-        };
-      } else {
-        _quantities[e.idcodigo].cantidad += e.cantidad;
-      }
-    });
-  };
-
-  var _ids = "";
-  _quantities.forEach((q) => {
-    _ids = (_ids.length > 0 ? "," : "") + q.idcodigo;
-  });
-
-  const query = `SELECT  
-        s.codigo_idcodigo, 
-        s.cantidad, 
-        c.codigo 
-        FROM 
-        stock s, 
-        codigo c  
-        where s.codigo_idcodigo = c.idcodigo AND 
-        s.codigo_idcodigo IN (${_ids}) 
-        AND s.sucursal_idsucursal = ${data.idsucursal};`;
-
-  //console.log(query)
-
-  const connection = mysql_connection.getConnection();
-
-  connection.connect();
-
-  connection.query(query, (err, rows) => {
-    var data = [];
-
-    rows.forEach((r) => {
-      if (_quantities[r.idcodigo].cantidad < r.cantidad) {
-        data.push({
-          msg: "error",
-          codigo: r.codigo, //<---add in query!
-          idcodigo: r.idcodigo,
-          request_qtty: _quantities[r.idcodigo],
-          existing_qtty: r.cantidad,
-        });
-      }
-    });
-
-    callback(data);
-  });
-  connection.end();
-}; */
+const modificar_cantidad_ideal = (data, callback) => {
+  const query = `update stock s set s.cantidad_ideal = ? where s.sucursal_idsucursal = ? and s.codigo_idcodigo = ?;`;
+  const params = [
+    data.cantidad_ideal,
+    data.sucursal_idsucursal,
+    data.codigo_idcodigo,
+  ];
+  doTransaction(async (connection) => {
+    await connection.query(query, params);
+    return { ok: 1 };
+  }, callback);
+};
 
 module.exports = {
   verificar_cantidades_productos,
@@ -1054,4 +1044,43 @@ module.exports = {
   modificar_cantidad_lista,
   obtener_grilla_stock,
   distribuir_cantidad_a_sucursales,
+  modificar_cantidad_ideal,
 };
+
+/*
+  const _idfactura =
+    typeof data.idfactura === "undefined" ? -1 : data.idfactura;
+
+  const _costo = typeof data.costo === "undefined" ? -1 : data.costo;
+
+  const query = `update stock s set s.cantidad=${data.cantidad} where s.sucursal_idsucursal=${data.fksucursal} and s.codigo_idcodigo=${data.idcodigo}`;
+
+  const connection = mysql_connection.getConnection();
+  connection.connect();
+  connection.query(query, (err, response) => {
+    callback(response);
+  });
+
+  if (_costo > -1) {
+    connection.query(
+      `UPDATE codigo c SET c.costo=${_costo} WHERE c.idcodigo=${data.idcodigo};`,
+    );
+  }
+
+  const _cantidad = data?.cant_modif ? data?.cant_modif : data.cantidad;
+
+  if (_idfactura > 0) {
+    const query2 = `INSERT INTO codigo_factura (
+                stock_codigo_idcodigo,
+                factura_idfactura,
+                cantidad,
+                costo)(
+                        SELECT c.idcodigo, '${data.idfactura}', '${
+                          _cantidad
+                        }', '${data.costo < 0 ? 0 : data.costo}' 
+                        FROM codigo c WHERE c.idcodigo IN (${data.idcodigo}));`;
+
+    connection.query(query2, (err, response) => {});
+  }
+
+  connection.end();*/

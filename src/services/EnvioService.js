@@ -35,13 +35,13 @@ const obtener_envios_pendientes_sucursal = (idsucursal, callback) => {
 }
 
 const cargarEnvio = (idenvio, idsucursal, callback, uid=-1) => {
-    EnvioDB.cargarEnvio(idenvio, idsucursal,(resp)=>{
+    EnvioDB.cargarEnvioV2(idenvio, idsucursal,(resp)=>{
         return callback(resp)
     }, uid)
 }
 
 const anular_envio = (idenvio, callback) => {
-    EnvioDB.anular_envio(idenvio,(resp)=>{
+    EnvioDB.anular_envio_v2(idenvio,(resp)=>{
         return callback(resp)
     })
 }
