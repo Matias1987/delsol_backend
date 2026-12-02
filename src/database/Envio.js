@@ -35,8 +35,8 @@ const agregar_envio_v2 = async (data, callback) => {
     id_sucursal_origen,
     items,
   } = data;
-
-  const _logic = async () => {
+  console.log("agregar_envio_v2", data);
+  const _logic = async (connection) => {
     // 1. Crear envío
     const queryInsertEnvio = `
       INSERT INTO envio (
@@ -60,7 +60,7 @@ const agregar_envio_v2 = async (data, callback) => {
     // 2. Insertar detalle del envío
     const itemsValues = items.map((item) => [
       envioId,
-      item.idcodigo,
+      item.codigo_idcodigo,
       item.cantidad,
     ]);
 
@@ -79,7 +79,7 @@ const agregar_envio_v2 = async (data, callback) => {
 
     // 3. Registrar movimientos de stock
     const movimientos = items.map((item) => ({
-      productoId: item.idcodigo,
+      productoId: item.codigo_idcodigo,
       sucursalId: id_sucursal_origen,
       usuarioId: usuario_idusuario,
 
@@ -107,7 +107,10 @@ const agregar_envio_v2 = async (data, callback) => {
     };
   };
 
-  return doTransaction(_logic, callback);
+  doTransaction(_logic, response=>{
+    console.log("response agregar_envio_v2", response);
+    return callback(response.data.insertId);
+  });
 };
 
 const detalle_envio = (idenvio, callback) => {
