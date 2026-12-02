@@ -152,24 +152,7 @@ const registrarMovimientos = async (movimientos, conn) => {
  
 
   await conn.query(updateSql, [sucursalId]);
-
-   console.log(conn.format(`
-      INSERT INTO movimiento_stock (
-        fecha,
-        codigo_idcodigo,
-        sucursal_idsucursal,
-        usuario_idusuario,
-        tipo,
-        cantidad,
-        stock_anterior,
-        stock_nuevo,
-        referencia_tabla,
-        referencia_id,
-        observaciones
-      )
-      VALUES ?
-      `,
-    [inserts.map((i) => [new Date(), ...i])],));
+  
   // 3. INSERT masivo
   await conn.query(
     `

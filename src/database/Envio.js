@@ -95,6 +95,8 @@ const agregar_envio = (data, callback) => {
   });
 };
 
+const { registrarMovimientos } = require("./MovimientoStock");
+
 const agregar_envio_v2 = async (data, callback) => {
   const {
     sucursal_idsucursal,
@@ -104,64 +106,78 @@ const agregar_envio_v2 = async (data, callback) => {
     items,
   } = data;
 
-  console.log(JSON.stringify(data))
-
   const _logic = async () => {
-    let _query_insert_envio = `insert into envio (
+    // 1. Crear envío
+    const queryInsertEnvio = `
+      INSERT INTO envio (
         sucursal_idsucursal,
         usuario_idusuario,
         cantidad_total,
         sucursal_origen
-    )
-        values (?,?,?,?);`;
+      )
+      VALUES (?,?,?,?)
+    `;
 
-    const values = [
+    const [envioResult] = await connection.query(queryInsertEnvio, [
       sucursal_idsucursal,
       usuario_idusuario,
       cantidad_total,
       id_sucursal_origen,
-    ];
-
-    const [envioResult] = await connection.query(_query_insert_envio, values);
-    const insertId = envioResult.insertId;
-
-    //insert items
-
-    const items_values = items.map((i) => [
-      insertId, // envio_idenvio
-      i.idcodigo, // codigo_idcodigo
-      i.cantidad, // cantidad
     ]);
 
-    const query_items = `INSERT INTO envio_has_stock (envio_idenvio, codigo_idcodigo,  cantidad) VALUES (?) `;
+    const envioId = envioResult.insertId;
 
-    const inser_items_response = await connection.query(query_items, [
-      items_values,
+    // 2. Insertar detalle del envío
+    const itemsValues = items.map((item) => [
+      envioId,
+      item.idcodigo,
+      item.cantidad,
     ]);
 
-    await connection.query(
-      `UPDATE 
-        stock s, 
-        envio_has_stock ehs,
-        envio e
-        SET 
-        s.cantidad = s.cantidad - ehs.cantidad,
-        s.modified_by=?
-        WHERE
-        e.idenvio = ehs.envio_idenvio AND  
-        s.codigo_idcodigo = ehs.codigo_idcodigo AND
-        s.sucursal_idsucursal = ? AND 
-        ehs.envio_idenvio=?
-        ;`,
-      [data.usuario_idusuario, data.id_sucursal_origen, _eid],
+    const queryItems = `
+      INSERT INTO envio_has_stock (
+        envio_idenvio,
+        codigo_idcodigo,
+        cantidad
+      )
+      VALUES ?
+    `;
+
+    const [insertItemsResponse] = await connection.query(queryItems, [
+      itemsValues,
+    ]);
+
+    // 3. Registrar movimientos de stock
+    const movimientos = items.map((item) => ({
+      productoId: item.idcodigo,
+      sucursalId: id_sucursal_origen,
+      usuarioId: usuario_idusuario,
+
+      // egreso de stock
+      tipo: "ENVIO",
+
+      // negativo porque sale de la sucursal origen
+      cantidad: -Number(item.cantidad),
+
+      referenciaTabla: "envio",
+      referenciaId: envioId,
+
+      observaciones: `Envío a sucursal ${sucursal_idsucursal}`,
+    }));
+
+    const movimientosRegistrados = await registrarMovimientos(
+      movimientos,
+      connection,
     );
 
-    return { insertId, inser_items_response };
+    return {
+      insertId: envioId,
+      insertItemsResponse,
+      movimientosRegistrados,
+    };
   };
 
-  doTransaction(_logic, (err, result) => {
-    callback(err, result);
-  });
+  return doTransaction(_logic, callback);
 };
 
 const detalle_envio = (idenvio, callback) => {
