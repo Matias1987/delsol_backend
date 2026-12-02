@@ -35,7 +35,7 @@ const agregar_envio_v2 = async (data, callback) => {
     id_sucursal_origen,
     items,
   } = data;
-  console.log("agregar_envio_v2", data);
+  
   const _logic = async (connection) => {
     // 1. Crear envío
     const queryInsertEnvio = `
