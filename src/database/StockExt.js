@@ -42,6 +42,7 @@ const verificar_cantidades_productos_v2 = async (
   const productos = data.productos;
 
   var arr = [];
+  console.log("Verifying stock for products:", productos);
   switch (+data.tipo) {
     case 1: //DIRECTA
       productos.forEach((p) => {
@@ -83,6 +84,7 @@ const verificar_cantidades_productos_v2 = async (
   }
   
   var codigos = [];
+  console.log("Verifying stock for the following products:", arr);
   arr.forEach((r) => {
     const temp = codigos.find((c) => c.idcodigo == r.idcodigo);
     if (typeof temp !== "undefined") {
@@ -101,7 +103,7 @@ const verificar_cantidades_productos_v2 = async (
   });
 
   var ids = "";
-
+  console.log("Products to check stock for:", codigos);
   codigos.forEach((c) => {
     ids += (ids.length > 0 ? "," : "") + `${c.idcodigo}`;
   });
@@ -122,6 +124,7 @@ const verificar_cantidades_productos_v2 = async (
     query = `select true; `;
   }
 
+  console.log("Executing query:", query);
   const resp = await connection.query(query);
 
   const rows = resp[0];
@@ -148,6 +151,7 @@ const verificar_cantidades_productos_v2 = async (
     }
   }
   
+  console.log("Stock verification result:", { error: error, ref: c });
   return { error: error, ref: c };
 };
 

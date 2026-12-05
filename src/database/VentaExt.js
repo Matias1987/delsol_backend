@@ -65,6 +65,7 @@ const transaction_insert_venta = (data, callback) => {
     get_quantities_arrays(data); //prepare quantities
 
   const __logic = async (connection) => {
+    console.log("Verifying stock for cristales...");
     const resp_data_stock_cristales = await obtener_stock_cristales_v2(
       { codigos: arrayQttiesCristales, fk_sucursal: data.fksucursal },
       connection,
@@ -80,7 +81,7 @@ const transaction_insert_venta = (data, callback) => {
         if (stock_check.some((r) => !r.stockSuficiente)) {
           console.log("Stock verification failed for cristales...");
           return {
-            error:
+            err:
               "No hay suficiente stock de cristales para completar la venta",
             details: stock_check.filter((r) => !r.stockSuficiente),
             arrayQttiesCristales,
@@ -89,7 +90,8 @@ const transaction_insert_venta = (data, callback) => {
         }
       }
     }
-
+    console.log("Stock verification passed for cristales. Proceeding with stock verification...");
+    
     await verificar_cantidades_productos_v2(
       { data, ignore_cristales: false },
       connection,
@@ -122,7 +124,9 @@ const transaction_insert_venta = (data, callback) => {
       "",
       _data.estado,
       _data.descuento_mutual ?? "0",
-    ];
+    ]; 
+
+    console.log(connection.format(venta_insert_query_v2, v_values)); 
 
     const venta_insert_response = await connection.query(
       venta_insert_query_v2,
@@ -190,9 +194,10 @@ const transaction_insert_venta = (data, callback) => {
     return { insert_data_id };
   };
 
-  doTransaction(__logic, ({ data, error }) => {
-    if (error) {
-      return callback({ error: 1, msg: error });
+  doTransaction(__logic, (resp) => {
+    const { data, err } = resp;
+    if (err) {
+      return callback({ error: 1, msg: err });
     }
     return callback({
       stockResponse: null,
@@ -446,8 +451,8 @@ const prepare_ventaitems_and_mp = (venta_id, data) => {
 };
 
 const get_quantities_arrays = (data) => {
-  const addToArray = (parentObj, field, arr) =>
-    parentObj[field] && parentObj[field]?.idcodigo > 0
+  const addToArray = (parentObj, field, arr) => 
+    parentObj && parentObj[field] && parentObj[field]?.idcodigo > 0
       ? [...arr, parentObj[field]]
       : arr;
 
