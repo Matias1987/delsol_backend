@@ -8,7 +8,6 @@ const {
   get_mp,
   query_items,
   query_mp,
-  update_venta_query,
   queryVentasMesVendedor,
   queryDescontarStockVenta,
   queryRestaurarStockVenta,
@@ -16,7 +15,10 @@ const {
   parse_venta_data,
 } = require("./queries/ventaQueries");
 
-const { registrarMovimientosVenta } = require("./MovimientoStock");
+const {
+  registrarMovimientosVenta,
+  registrarMovimientos,
+} = require("./MovimientoStock");
 
 const { verificar_cantidades_productos_v2 } = require("./StockExt");
 const {
@@ -81,8 +83,7 @@ const transaction_insert_venta = (data, callback) => {
         if (stock_check.some((r) => !r.stockSuficiente)) {
           console.log("Stock verification failed for cristales...");
           return {
-            err:
-              "No hay suficiente stock de cristales para completar la venta",
+            err: "No hay suficiente stock de cristales para completar la venta",
             details: stock_check.filter((r) => !r.stockSuficiente),
             arrayQttiesCristales,
             elementsArrCristales,
@@ -90,8 +91,10 @@ const transaction_insert_venta = (data, callback) => {
         }
       }
     }
-    console.log("Stock verification passed for cristales. Proceeding with stock verification...");
-    
+    console.log(
+      "Stock verification passed for cristales. Proceeding with stock verification...",
+    );
+
     await verificar_cantidades_productos_v2(
       { data, ignore_cristales: false },
       connection,
@@ -124,9 +127,9 @@ const transaction_insert_venta = (data, callback) => {
       "",
       _data.estado,
       _data.descuento_mutual ?? "0",
-    ]; 
+    ];
 
-    console.log(connection.format(venta_insert_query_v2, v_values)); 
+    console.log(connection.format(venta_insert_query_v2, v_values));
 
     const venta_insert_response = await connection.query(
       venta_insert_query_v2,
@@ -451,7 +454,7 @@ const prepare_ventaitems_and_mp = (venta_id, data) => {
 };
 
 const get_quantities_arrays = (data) => {
-  const addToArray = (parentObj, field, arr) => 
+  const addToArray = (parentObj, field, arr) =>
     parentObj && parentObj[field] && parentObj[field]?.idcodigo > 0
       ? [...arr, parentObj[field]]
       : arr;
@@ -533,6 +536,60 @@ const compare_requested_with_db_response = (dbResponseArr, reqQtties) => {
   return responseWithQtty;
 };
 
+const anular_venta = (data, callback) => {
+  const { idusuario, idventa } = data;
+  const __logic = async (connection) => {
+    //check firtst if 'venta' isn't already cancelled
+    const [vv] = await connection.query(
+      `SELECT v.idventa, v.estado FROM venta v WHERE v.idventa = ?;`,
+      [idventa],
+    );
+
+    if (vv.length < 1) {
+      return { error: 1, msg: "No se encontró venta." };
+    }
+
+    if (vv[0].estado == "ANULADO") {
+      return { error: 1, msg: "venta ya anulada." };
+    }
+
+    //fetch venta items
+    const [response] = await connection.query(
+      `SELECT vhs.stock_codigo_idcodigo, vhs.cantidad FROM venta_has_stock vhs WHERE vhs.venta_idventa=?;`,
+      [data.idventa],
+    );
+    const items = [];
+    response.forEach((item) => {
+      items.push({
+        productoId: item.stock_codigo_idcodigo,
+        usuarioId: idusuario,
+        tipo: "VENTA_ANULACION",
+        cantidad: item.cantidad,
+        referenciaTabla: "venta",
+        referenciaId: idventa,
+        observaciones: "",
+      });
+    });
+
+    await registrarMovimientos(items, connection);
+
+    await connection.query(
+      `UPDATE cobro c SET c.anulado = 1 WHERE c.venta_idventa=?`,
+      [idventa],
+    );
+
+    await connection.query(
+      `UPDATE venta v SET v.estado='ANULADO', v.fecha_anulacion = NOW() WHERE v.idventa=?;`,
+      [idventa],
+    );
+
+    return { ok: 1 };
+  };
+
+  doTransaction(__logic, callback);
+};
+
+/*
 const desc_cantidades_stock_venta_v2 = async (data, connection) => {
   console.log("Descontando stock de venta id: " + data.idventa);
 
@@ -549,9 +606,10 @@ const inc_cantidades_stock_venta_v2 = async (data, connection) => {
   return await connection.query(
     queryRestaurarStockVenta(data, id_sucursal, uid_0 ?? -1),
   );
-};
+};*/
 
 module.exports = {
   ventas_mes_vendedor,
   transaction_insert_venta,
+  anular_venta,
 };
