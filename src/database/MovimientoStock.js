@@ -187,99 +187,126 @@ const listar = async (filtros) => {
     fechaHasta,
     referenciaId,
     referenciaTabla,
+    page = 1,
+    pageSize = 50,
   } = filtros;
 
-  let sql = `
-        SELECT
-
-            ms.*,
-
-            c.descripcion AS producto,
-
-            s.nombre AS sucursal,
-
-            u.nombre AS usuario
-
-        FROM movimiento_stock ms
-
-        LEFT JOIN codigo c
-            ON c.idcodigo = ms.codigo_idcodigo
-
-        LEFT JOIN sucursal s
-            ON s.idsucursal = ms.sucursal_idsucursal
-
-        LEFT JOIN usuario u
-            ON u.idusuario = ms.usuario_idusuario
-
-        WHERE 1 = 1
-    `;
+  let where = `
+    WHERE 1 = 1
+  `;
 
   const params = [];
 
   if (sucursalId) {
-    sql += `
-            AND ms.sucursal_idsucursal = ?
-        `;
+    where += `
+      AND ms.sucursal_idsucursal = ?
+    `;
     params.push(sucursalId);
   }
 
   if (productoId) {
-    sql += `
-            AND ms.codigo_idcodigo = ?
-        `;
+    where += `
+      AND ms.codigo_idcodigo = ?
+    `;
     params.push(productoId);
   }
 
   if (usuarioId) {
-    sql += `
-            AND ms.usuario_idusuario = ?
-        `;
+    where += `
+      AND ms.usuario_idusuario = ?
+    `;
     params.push(usuarioId);
   }
 
   if (tipo) {
-    sql += `
-            AND ms.tipo = ?
-        `;
+    where += `
+      AND ms.tipo = ?
+    `;
     params.push(tipo);
   }
 
   if (referenciaId) {
-    sql += `
-            AND ms.referencia_id = ?
-        `;
+    where += `
+      AND ms.referencia_id = ?
+    `;
     params.push(referenciaId);
   }
 
   if (referenciaTabla) {
-    sql += `
-            AND ms.referencia_tabla = ?
-        `;
+    where += `
+      AND ms.referencia_tabla = ?
+    `;
     params.push(referenciaTabla);
   }
 
   if (fechaDesde) {
-    sql += `
-            AND ms.fecha >= ?
-        `;
+    where += `
+      AND ms.fecha >= ?
+    `;
     params.push(fechaDesde);
   }
 
   if (fechaHasta) {
-    sql += `
-            AND ms.fecha <= ?
-        `;
-    params.push(fechaHasta + " 23:59:59");
+    where += `
+      AND ms.fecha <= ?
+    `;
+    params.push(
+      fechaHasta + " 23:59:59",
+    );
   }
 
-  sql += `
-        ORDER BY ms.fecha DESC
-        LIMIT 500
-    `;
+  const offset =
+    (Number(page) - 1) *
+    Number(pageSize);
 
-  const [rows] = await doQueryV2(sql, params);
+  const sqlCount = `
+    SELECT COUNT(*) total
+    FROM movimiento_stock ms
+    ${where}
+  `;
 
-  return rows;
+  const sqlData = `
+    SELECT
+      ms.*,
+      c.descripcion AS producto,
+      s.nombre AS sucursal,
+      u.nombre AS usuario
+    FROM movimiento_stock ms
+    LEFT JOIN codigo c
+      ON c.idcodigo = ms.codigo_idcodigo
+    LEFT JOIN sucursal s
+      ON s.idsucursal = ms.sucursal_idsucursal
+    LEFT JOIN usuario u
+      ON u.idusuario = ms.usuario_idusuario
+    ${where}
+    ORDER BY ms.fecha DESC
+    LIMIT ?
+    OFFSET ?
+  `;
+
+  console.log("SQL Count:", sqlCount);
+  console.log("SQL Data:", sqlData);
+  console.log("Params:", params);
+
+  const [countRows] =
+    await doQueryV2(sqlCount, params);
+
+  const [rows] =
+    await doQueryV2(
+      sqlData,
+      [
+        ...params,
+        Number(pageSize),
+        offset,
+      ],
+    );
+
+  return {
+    total: countRows[0].total,
+    page: Number(page),
+    pageSize: Number(pageSize),
+    rows,
+  };
 };
 
 module.exports = {
@@ -287,3 +314,4 @@ module.exports = {
   registrarMovimientos,
   listar
 };
+

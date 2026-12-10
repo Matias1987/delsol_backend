@@ -346,6 +346,9 @@ app.use("/api/v1/ping", pingRouter);
 const movilRouter = require("./v1/routes/MovilRoutes");
 app.use("/api/v1/movil", movilRouter);
 
+const movimientoStockRouter = require("./v1/routes/MovimientoStockRoutes");
+app.use("/api/v1/movimiento_stock", movimientoStockRouter);
+
 /*
 app.listen(port, () => {
     console.log('api is listening on port ' + port)
