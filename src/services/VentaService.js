@@ -22,18 +22,21 @@ const totales_venta_vendedor = (data, callback) => {
 };
 
 const cambiar_estado_venta = (data, callback) => {
-  if(data.estado == "ANULADO")
-  {
+  console.log("cambiar_estado_venta", data);
+  if (data.estado == "ANULADO") {
     ventaDBExt.anular_venta({
       idusuario: data.uid_0,
-      idventa: data.idventa
-    })
+      idventa: data.idventa,
+    }, (results) => {
+      callback(results);
+    });
+  } else {
+    ventaDB.cambiar_estado_venta(data, (results) => {
+      callback(results);
+    });
   }
-  else{
-ventaDB.cambiar_estado_venta(data, (results) => {callback(results )})
-  }
-  
-   /* if (data.estado == "ANULADO") {
+
+  /* if (data.estado == "ANULADO") {
       //restaurar stock de la venta anulada
       ventaDB.inc_cantidades_stock_venta({ idventa: data.idventa }, (resp) => {
         console.log(

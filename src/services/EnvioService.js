@@ -40,10 +40,10 @@ const cargarEnvio = (idenvio, idsucursal, callback, uid=-1) => {
     }, uid)
 }
 
-const anular_envio = (idenvio, callback) => {
-    EnvioDB.anular_envio_v2(idenvio,(resp)=>{
+const anular_envio = (data, callback) => {
+    EnvioDB.anular_envio_v2(data.idenvio, (resp)=>{
         return callback(resp)
-    })
+    }, data.idusuario)
 }
 
 const buscarStockEnvio = (data, callback) =>{

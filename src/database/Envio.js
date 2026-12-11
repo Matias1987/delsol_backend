@@ -185,6 +185,7 @@ const cargarEnvioV2 = async (idenvio, idsucursal, callback, idusuario = -1) => {
 };
 
 const anular_envio_v2 = async (idenvio, callback, idusuario = -1) => {
+  console.log("anular_envio_v2", idenvio, idusuario);
   const query_select_envio = `select e.estado, e.sucursal_origen from envio e where e.idenvio=?;`;
   const query_update_envio = `update envio e set e.anulado = 1, e.estado='ANULADO' where e.idenvio=?;`;
   const query_envio_items = `SELECT ehs.idenvio_has_stock, ehs.codigo_idcodigo, ehs.cantidad FROM envio_has_stock ehs WHERE ehs.envio_idenvio = ?;`;
@@ -213,7 +214,7 @@ const anular_envio_v2 = async (idenvio, callback, idusuario = -1) => {
     return { msg: "envio anulado correctamente", status: "success" };
   };
 
-  doTransaction(__logic, callback);
+  doTransaction(__logic, (resp)=> {console.log(resp); callback(resp)});
 };
 
 const search_stock_envio = (data, callback) => {

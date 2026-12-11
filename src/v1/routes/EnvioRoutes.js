@@ -19,7 +19,7 @@ router.get("/envio_codigo/:idcodigo", (req, res) => {
   envioController.obtener_envios_codigo(req,res);
 });
 
-router.get("/anular/envio/:idenvio",(req,res)=>{
+router.get("/anular/envio/:idenvio/:idusuario",(req,res)=>{
   envioController.anularEnvio(req,res);
 })
 

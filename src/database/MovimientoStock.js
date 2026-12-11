@@ -270,7 +270,8 @@ const listar = async (filtros) => {
       ms.*,
       c.descripcion AS producto,
       s.nombre AS sucursal,
-      u.nombre AS usuario
+      u.nombre AS usuario,
+      c.codigo AS codigo_producto
     FROM movimiento_stock ms
     LEFT JOIN codigo c
       ON c.idcodigo = ms.codigo_idcodigo
@@ -278,6 +279,7 @@ const listar = async (filtros) => {
       ON s.idsucursal = ms.sucursal_idsucursal
     LEFT JOIN usuario u
       ON u.idusuario = ms.usuario_idusuario
+    INNER JOIN codigo c2 on c2.idcodigo = ms.codigo_idcodigo 
     ${where}
     ORDER BY ms.fecha DESC
     LIMIT ?

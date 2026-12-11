@@ -541,7 +541,7 @@ const anular_venta = (data, callback) => {
   const __logic = async (connection) => {
     //check firtst if 'venta' isn't already cancelled
     const [vv] = await connection.query(
-      `SELECT v.idventa, v.estado FROM venta v WHERE v.idventa = ?;`,
+      `SELECT v.idventa, v.estado, v.sucursal_idsucursal FROM venta v WHERE v.idventa = ?;`,
       [idventa],
     );
 
@@ -568,6 +568,7 @@ const anular_venta = (data, callback) => {
         referenciaTabla: "venta",
         referenciaId: idventa,
         observaciones: "",
+        sucursalId: vv[0].sucursal_idsucursal,
       });
     });
 
@@ -586,7 +587,10 @@ const anular_venta = (data, callback) => {
     return { ok: 1 };
   };
 
-  doTransaction(__logic, callback);
+  doTransaction(__logic, (resp) => {
+    console.log("anular_venta response: ", resp);
+    return callback(resp);
+  });
 };
 
 /*

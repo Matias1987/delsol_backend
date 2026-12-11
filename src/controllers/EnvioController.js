@@ -86,9 +86,9 @@ const cargarEnvio = (req, res) => {
 
 const anularEnvio = (req, res) => {
   const {
-    params: { idenvio },
+    params: { idenvio, idusuario },
   } = req;
-  envioService.anular_envio(idenvio, (resp) => {
+  envioService.anular_envio({idenvio, idusuario}, (resp) => {
     res.status(201).send({ status: "OK", data: resp });
   });
 };
