@@ -58,26 +58,21 @@ const { doTransaction } = require("./helpers/queriesHelper");
 
  */
 const insert = (data, callback) => {
-  const {
-    vendedorId,
-    sucursalId,
-    dni,
-    receta,
-  } = data;
+  const { vendedorId, sucursalId, dni, receta } = data;
 
   console.log(JSON.stringify(data));
 
   const codigo = "TEST";
   const estado = "PENDIENTE";
-  let clienteNombre="";
+  let clienteNombre = "";
 
   // Validación básica de campos obligatorios (NOT NULL en la tabla)
   if (vendedorId == null || sucursalId == null) {
     return callback({ error: 1 });
   }
 
-  if(dni){
-    clienteNombre = dni.apellido ?? ", " + dni.nombre ?? ""
+  if (dni) {
+    clienteNombre = dni.apellido ?? ", " + dni.nombre ?? "";
   }
   const sql = `
       INSERT INTO operaciones_movil (
@@ -126,13 +121,13 @@ const listarOperacionesMovil = (data, callback) => {
         usuario_id AS vendedorId,
         sucursal_id AS sucursalId,
         cliente_nombre AS clienteNombre,
-        'Carlos' AS vendedorNombre,
+        u.nombre AS vendedorNombre,
         datos_dni AS datosDni,
         datos_receta AS datosReceta,
         estado,
         DATE_FORMAT(fecha_creacion, '%d/%m/%Y %H:%i') AS fechaCreacion,
         DATE_FORMAT(fecha_actualizacion, '%d/%m/%Y %H:%i') AS fechaActualizacion
-      FROM operaciones_movil
+      FROM operaciones_movil inner join usuario u on u.idusuario = usuario_id
       WHERE 1=1
     `;
 
@@ -214,7 +209,9 @@ const cambiarEstadoOperacion = async (req, res) => {
 const obtenerVendedores = (callback) => {
   doTransaction(
     async (connection) => {
-      const data = await connection.query("SELECT u.idusuario AS id, u.nombre FROM usuario u;");
+      const data = await connection.query(
+        "SELECT u.idusuario AS id, u.nombre FROM usuario u;",
+      );
       return data[0];
     },
     (response) => {
@@ -226,7 +223,9 @@ const obtenerVendedores = (callback) => {
 const obtenerSucursales = (callback) => {
   doTransaction(
     async (connection) => {
-      const data = await connection.query("SELECT s.idsucursal AS id, s.nombre FROM sucursal s ;")
+      const data = await connection.query(
+        "SELECT s.idsucursal AS id, s.nombre FROM sucursal s ;",
+      );
       return data[0];
     },
     (response) => {
@@ -235,10 +234,26 @@ const obtenerSucursales = (callback) => {
   );
 };
 
+const ESTADOS_VALIDOS = ["PENDIENTE", "EN_PROCESO", "CANCELADO", "TERMINADO"];
+
+const cambiarEstadoOperacionMovil = async (data, callback) => {
+  const { id, estado } = data;
+  console.log(data);
+  await doTransaction(async (connection) => {
+    console.log(connection.format(`update operaciones_movil o set o.estado=? where o.id=?`,[estado, id]))
+    await connection.query(
+      `update operaciones_movil o set o.estado=? where o.id=?`,
+      [estado, id],
+    );
+    return { ok: 1 };
+  }, callback);
+};
+
 module.exports = {
   insert,
   listarOperacionesMovil,
   cambiarEstadoOperacion,
+  cambiarEstadoOperacionMovil,
   obtenerSucursales,
   obtenerVendedores,
 };

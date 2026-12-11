@@ -18,4 +18,16 @@ router.get("/operaciones", (req, res) => {
   controller.listarOperacionesMovil(req, res);
 });
 
+router.get("/marcar_terminado/:id", (req, res) => {
+  controller.marcarOperacionComoTerminada(req, res);
+});
+
+router.get("/marcar_cancelada/:id", (req, res) => {
+  controller.marcarOperacionComoCancelada(req, res);
+});
+
+router.get("marcar_en_proceso/:id", (req, res) => {
+  controller.cambiarEstadoOperacionMovil(req, res);
+});
+
 module.exports = router;

@@ -38,9 +38,52 @@ const listarOperacionesMovil = (req, res) => {
   );
 };
 
+const marcarOperacionComoTerminada = (req, res) => {
+  const { id } = req.params;
+  service.cambiarEstadoOperacionMovil(
+    {
+      id: id,
+      estado: "TERMINADO",
+    },
+    (response) => {
+      res.send({ status: "OK", data: response });
+    },
+  );
+};
+
+const marcarOperacionComoCancelada = (req, res) => {
+  const { id } = req.params;
+  service.cambiarEstadoOperacionMovil(
+    {
+      id: id,
+      estado: "CANCELADO",
+    },
+    (response) => {
+      res.send({ status: "OK", data: response });
+    },
+  );
+};
+
+const marcarOperacionComoEnProceso = (req, res) => {
+  const { id } = req.params;
+  service.cambiarEstadoOperacionMovil(
+    {
+      id: id,
+      estado: "EN_PROCESO",
+    },
+    (response) => {
+      res.send({ status: "OK", data: response });
+    },
+  );
+};
+
+
 module.exports = {
   insert,
   obtenerSucursales,
   obtenerVendedores,
   listarOperacionesMovil,
+  marcarOperacionComoTerminada,
+  marcarOperacionComoCancelada,
+  marcarOperacionComoEnProceso,
 };

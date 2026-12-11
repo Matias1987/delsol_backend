@@ -23,4 +23,10 @@ const listarOperacionesMovil = (data, callback) => {
   })
 }
 
-module.exports = { insert, obtenerSucursales, obtenerVendedores, listarOperacionesMovil };
+const cambiarEstadoOperacionMovil = (data, callback) => {
+  db.cambiarEstadoOperacionMovil(data, response => {
+    callback(response);
+  });
+};
+
+module.exports = { insert, obtenerSucursales, obtenerVendedores, listarOperacionesMovil, cambiarEstadoOperacionMovil };
