@@ -349,6 +349,9 @@ app.use("/api/v1/movil", movilRouter);
 const movimientoStockRouter = require("./v1/routes/MovimientoStockRoutes");
 app.use("/api/v1/movimiento_stock", movimientoStockRouter);
 
+const acreditacionRouter = require("./v1/routes/AcreditacionRoutes");
+app.use("/api/v1/acreditacion", acreditacionRouter);
+
 /*
 app.listen(port, () => {
     console.log('api is listening on port ' + port)

@@ -1,0 +1,38 @@
+const service = require("../services/AcreditacionService");
+
+const crear = async (req, res) => {
+  try {
+    const result = await service.crear(req.body);
+
+    return res.status(201).json({
+      ok: true,
+      ...result,
+    });
+  } catch (e) {
+    return res.status(400).json({
+      ok: false,
+      message: error.message,
+    });
+  }
+};
+const listar = async (req, res) => {
+  try {
+    const result = await service.listar(req.query);
+
+    return res.status(201).json({
+      ok: true,
+      ...result,
+    });
+  } catch (e) {
+    return res.status(400).json({
+      ok: false,
+      message: error.message,
+    });
+  }
+};
+
+const obtenerPorId = async(req, res) =>{
+
+} 
+
+module.exports = { crear, listar, obtenerPorId };
