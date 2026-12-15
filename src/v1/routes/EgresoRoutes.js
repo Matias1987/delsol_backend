@@ -13,9 +13,9 @@ router.get("/:id", (req, res) => {
 });
 
 // Create new egreso
-router.post("/", (req, res) => {
+/*router.post("/", (req, res) => {
     EgresoController.crearEgreso(req, res);
-});
+});*/
 router.post("/v2/", (req, res) => {
     EgresoController.createEgresoV2(req, res);
 });

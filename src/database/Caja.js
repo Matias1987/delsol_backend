@@ -1,5 +1,9 @@
 const { idf_optica } = require("../lib/global");
-const { doQuery, escapeHelper } = require("./helpers/queriesHelper");
+const {
+  doQuery,
+  escapeHelper,
+  doTransaction,
+} = require("./helpers/queriesHelper");
 const { obtenerCajaAbierta } = require("./queries/cajaQueries");
 const { insertEvento } = require("./queries/eventoQueries");
 const UsuarioDB = require("./Usuario");
@@ -14,7 +18,7 @@ const caja_exists = (data, callback) => {
 
 const caja_abierta = (idsucursal, callback) => {
   const query = `SELECT c.idcaja AND if(date(c.fecha) = DATE(NOW()),1,0) AS 'actual' FROM caja c WHERE c.estado='ABIERTA' AND c.sucursal_idsucursal=${idsucursal};`;
-  
+
   doQuery(query, (resp) => {
     const rows = resp.data;
     if (rows != null) {
@@ -48,7 +52,6 @@ const cerrarCaja = (idcaja, callback) => {
 };
 
 const do_agregarCaja = (data, callback) => {
- 
   const sql = `insert into caja (sucursal_idsucursal,monto_inicial,estado, fecha) 
   values 
   (
@@ -79,7 +82,6 @@ const agregarCaja = (data, callback) => {
 };
 
 const obtener_caja = (idsucursal, callback) => {
-
   const sql = `SELECT c.*, date_format(c.fecha, '%d-%m-%Y') as 'fecha_f' FROM caja c WHERE c.sucursal_idsucursal=${idsucursal} AND c.estado='ABIERTA';`;
   doQuery(sql, (resp) => {
     const rows = resp.data;
@@ -93,7 +95,6 @@ const obtener_caja = (idsucursal, callback) => {
       }
     }
   });
-
 };
 
 const obtener_caja_id = (idcaja, callback) => {
@@ -167,7 +168,6 @@ const obtener_cajas_fecha = (fecha, callback) => {
   });
 };
 const obtener_cajas_fecha_b = (fecha, callback) => {
-  
   const sql = `
     SELECT
     q1.*,
@@ -221,7 +221,7 @@ const obtener_cajas_fecha_b = (fecha, callback) => {
 	 ;`;
   console.log(sql);
   doQuery(sql, (resp) => {
-    const rows = resp.data ||  null;
+    const rows = resp.data || null;
     if (rows == null) {
       callback({ message: "error, no se encontro", status: "error" });
     } else {
@@ -434,7 +434,6 @@ const informe_caja = (idcaja, callback) => {
 };
 
 const resumen_caja = (data, callback) => {
-
   doQuery(obtenerCajaAbierta(data.idsucursal), (resp) => {
     if (!resp) {
       return;
@@ -442,8 +441,8 @@ const resumen_caja = (data, callback) => {
 
     const _rows = resp.data;
 
-    if(!_rows){
-      return {error:1};
+    if (!_rows) {
+      return { error: 1 };
     }
 
     const idcaja = _rows[0]?.idcaja;
@@ -474,20 +473,24 @@ const resumen_caja = (data, callback) => {
     const uquery = idf_optica == 3 ? query_coexp_version : query;
 
     doQuery(uquery, (resp) => {
-      callback({saldos: resp.data, idcaja: idcaja, fecha: _rows[0]?.fecha, monto_inicial: _rows[0]?.monto_inicial, estado: _rows[0]?.estado});
+      callback({
+        saldos: resp.data,
+        idcaja: idcaja,
+        fecha: _rows[0]?.fecha,
+        monto_inicial: _rows[0]?.monto_inicial,
+        estado: _rows[0]?.estado,
+      });
     });
   });
 };
 
-const obtener_caja_nro = (data, callback) => {
-  const query = `SELECT  * FROM caja c WHERE c.nro=${data.nro} AND c.sucursal_idsucursal=${data.nro} AND c.estado='${data.nro}';`;
-  
-  doQuery(query, (resp) => {
-    if (!resp) {
-      return callback({ err: 1 });
-    }
-    return callback(resp.data);
-  });
+const obtener_caja_nro_v2 = async (
+  { nro, idsucursal = 6, estado = "ABIERTA" },
+  connection,
+) => {
+  const query = `select c.idcaja from caja c where c.nro=? and c.estado=? and c.sucursal_idsucursal=?`;
+  const [response] = await connection.query(query, [nro, estado, idsucursal]);
+  return { idcaja: response[0].idcaja };
 };
 
 const obtener_caja_gasto = (data, callback) => {
@@ -502,9 +505,7 @@ const obtener_caja_gasto = (data, callback) => {
                         c.estado='ABIERTA' AND 
                         (case when s.usar_fondo_fijo=1 then c.nro=2 else c.nro=1 end ) ;`;
 
-
   doQuery(query, (resp) => {
-   
     const response = resp.data;
     if (!resp) {
       return callback({ err: 1 });
@@ -514,7 +515,6 @@ const obtener_caja_gasto = (data, callback) => {
     }
     return callback(response[0].idcaja);
   });
-
 };
 
 const cambiar_estado_caja = ({ idcaja, estado }, callback) => {
@@ -527,11 +527,9 @@ const cambiar_estado_caja = ({ idcaja, estado }, callback) => {
 
     return callback(resp.data);
   });
-
 };
 
 module.exports = {
-  obtener_caja_nro,
   agregarCaja,
   obtener_caja,
   cerrarCaja,
@@ -545,4 +543,5 @@ module.exports = {
   obtener_cajas_fecha,
   cambiar_estado_caja,
   obtener_cajas_fecha_b,
+  obtener_caja_nro_v2,
 };

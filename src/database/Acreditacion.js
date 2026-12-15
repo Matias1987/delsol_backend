@@ -1,11 +1,17 @@
 // models/acreditacion.model.js
 
+const { obtener_caja_nro_v2 } = require("./Caja");
 const { doTransaction } = require("./helpers/queriesHelper");
 
 const crear = async (connection, data) => {
+  const mysqlDate = new Date(data.fecha)
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+
   const [result] = await connection.query(
     `
-      INSERT INTO acreditacion
+      INSERT INTO caja_master.acreditacion
       (
         fecha,
         monto,
@@ -14,12 +20,13 @@ const crear = async (connection, data) => {
         fk_obra_social,
         fk_cuenta_bancaria,
         referencia,
-        observaciones
+        observaciones,
+        fk_caja
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     [
-      data.fecha,
+      mysqlDate,
       data.monto,
       data.tipo_origen,
       data.fk_tarjeta,
@@ -27,6 +34,7 @@ const crear = async (connection, data) => {
       data.fk_cuenta_bancaria,
       data.referencia,
       data.observaciones,
+      data.idcaja,
     ],
   );
 
@@ -62,7 +70,7 @@ const listar = async ({
   fechaDesde,
   fechaHasta,
   tipoOrigen,
-}) => {
+}, callback) => {
   const logic = async (connection) => {
     const where = [];
     const params = [];
@@ -95,13 +103,13 @@ const listar = async ({
         a.tipo_origen,
         a.referencia,
         t.nombre AS tarjeta,
-        os.nombre AS obra_social,
+        m.nombre AS obra_social,
         cb.alias AS cuenta_bancaria
-      FROM acreditacion a
+      FROM caja_master.acreditacion a
       LEFT JOIN tarjeta t
         ON t.idtarjeta = a.fk_tarjeta
-      LEFT JOIN obra_social os
-        ON os.idos = a.fk_obra_social
+      LEFT JOIN mutual m
+        ON m.idmutual = a.fk_obra_social
       INNER JOIN banco_cuenta_bancaria cb
         ON cb.id_cuenta_bancaria = a.fk_cuenta_bancaria
       ${whereClause}
@@ -115,7 +123,7 @@ const listar = async ({
     const [totalRows] = await connection.query(
       `
       SELECT COUNT(*) AS total
-      FROM acreditacion a
+      FROM caja_master.acreditacion a
       ${whereClause}
       `,
       params,
@@ -127,12 +135,14 @@ const listar = async ({
     };
   };
 
-  doTransaction(logic, (resp) => {
-    return resp;
+  return await doTransaction(logic, (resp) => {
+    console.log(JSON.stringify(resp))
+    callback(resp.data);
   });
 };
 
-const update_fkingreso = async (idtransaccion, idingreso) => {
-  //to do
+const update_fkingreso = async (idtransaccion, idingreso, connection) => {
+  const q = `update caja_master.acreditacion a set a.fk_ingreso=? where a.idacreditacion=?`;
+  return await connection.query(q, [idingreso, idtransaccion]);
 };
 module.exports = { crear, listar, obtenerPorId, update_fkingreso };

@@ -1,9 +1,10 @@
 const Egreso = require("../database/Egreso");
 
 // Create egreso
-function createEgreso(params, callback) {
+
+/*function createEgreso(params, callback) {
     Egreso.createEgreso(params, callback);
-}
+}*/
 
 // Get all egresos
 function getAllEgresos(callback) {
@@ -30,7 +31,7 @@ function createEgresoV2(params, callback) {
 }
 
 module.exports = {
-    createEgreso,
+    //createEgreso,
     getAllEgresos,
     getEgresoById,
     updateEgreso,

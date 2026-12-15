@@ -18,12 +18,12 @@ function obtenerEgresoPorId(req, res) {
 }
 
 // Create new egreso
-function crearEgreso(req, res) {
+/*function crearEgreso(req, res) {
     service.createEgreso(req.body, (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.status(201).json(result);
     });
-}
+}*/
 
 // Update egreso by ID
 function actualizarEgreso(req, res) {
@@ -53,7 +53,7 @@ function createEgresoV2(req, res) {
 module.exports = {
     obtenerEgresos,
     obtenerEgresoPorId,
-    crearEgreso,
+    //crearEgreso,
     actualizarEgreso,
     eliminarEgreso,
     createEgresoV2,

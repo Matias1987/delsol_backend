@@ -34,6 +34,14 @@ function createIngreso(params, callback) {
     });
 }
 
+
+const crearIngresoV2 = async (connection, {idcaja, fuente, monto}) => {
+    const query = `insert into caja_master.cm_ingreso (fk_caja, comentarios, monto) values (?, ?, ?)`;
+    const result = await connection.query(query,[idcaja, fuente, monto]);
+    console.log(result)
+    return result[0].insertId;
+}
+
 // Read
 function getIngreso(params, callback) {
     const query = 'SELECT * FROM ingresos WHERE id = ?';
@@ -66,4 +74,5 @@ module.exports = {
     createIngreso,
     getIngreso,
     updateIngreso,
+    crearIngresoV2,
 };

@@ -2,6 +2,7 @@ const mysql_connection = require("../lib/mysql_connection");
 const { doQuery, doQueryV2 } = require("./helpers/queriesHelper");
 // Example CRUD methods for Egreso with 'params' and 'callback' arguments
 // Create
+/*
 function createEgreso(params, callback) {
   const connection = mysql_connection.getConnection();
   if (!connection) {
@@ -20,13 +21,12 @@ function createEgreso(params, callback) {
     callback(null, { id: results.insertId, ...params });
   });
   connection.end();
-}
+}*/
 function createEgresoV2(params, callback) {
   const { fk_caja, fk_motivo, monto, modos, fk_deuda } = params;
 
   const _fk_deuda = fk_deuda || null;
 
-  //const connection = mysql_connection.getConnection();
   const values = [fk_caja, fk_motivo, monto, modos, _fk_deuda];
   const sql = `insert into 
   caja_master.cm_egreso (fk_caja, fk_motivo, monto, fk_deuda) 
@@ -36,26 +36,6 @@ function createEgresoV2(params, callback) {
   const [response] = doQueryV2(sql, values);
 
   callback(null, { id: response.insertId });
-  /*
-  doQuery(sql, (results) => {
-    console.log("Egreso created with ID:", results.data.insertId);
-    if (!results || !results.data.insertId) {
-      return callback(null);
-    }
-
-    if(!modos || modos.length === 0) {
-      return callback(null,{ id: results.data.insertId, ...params });
-    }
-
-    createEgresosModo(results.data.insertId, modos, (resp) => {
-      if (!resp) {
-        console.log("Failed to create egreso modos");
-        return callback(null);
-      }
-      
-      callback(null,{ id: results.data.insertId, ...params });
-    });
-  });*/
 }
 
 const createEgresosModo = (idEgreso, data, callback) => {
@@ -155,7 +135,7 @@ function getEgresoList(callback) {
 }
 
 module.exports = {
-  createEgreso,
+  //createEgreso,
   getEgreso,
   updateEgreso,
   deleteEgreso,

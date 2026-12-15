@@ -17,11 +17,13 @@ const crear = async (req, res) => {
 };
 const listar = async (req, res) => {
   try {
-    const result = await service.listar(req.query);
-
-    return res.status(201).json({
-      ok: true,
-      ...result,
+    await service.listar(req.query, (result) => {
+      console.log("result::::");
+      console.log(JSON.stringify(result));
+      return res.status(201).json({
+        ok: true,
+        ...result,
+      });
     });
   } catch (e) {
     return res.status(400).json({
@@ -31,8 +33,6 @@ const listar = async (req, res) => {
   }
 };
 
-const obtenerPorId = async(req, res) =>{
-
-} 
+const obtenerPorId = async (req, res) => {};
 
 module.exports = { crear, listar, obtenerPorId };

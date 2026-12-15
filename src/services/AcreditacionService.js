@@ -1,8 +1,10 @@
 const db = require("../database/Acreditacion");
+const { obtener_caja_nro_v2 } = require("../database/Caja");
 const { doTransaction } = require("../database/helpers/queriesHelper");
+const { crearIngresoV2 } = require("../database/Ingreso");
 
 const crear = async (data) => {
-  if (Number(data.monto) <= 0) {
+  /*if (Number(data.monto) <= 0) {
     throw new Error("Monto inválido");
   }
 
@@ -17,28 +19,37 @@ const crear = async (data) => {
   if (data.tipo_origen === "OBRA_SOCIAL" && !data.fk_obra_social) {
     throw new Error("Debe seleccionar una obra social");
   }
-
+*/
   const __logic = async (connection) => {
-    const [result] = await db.crear(connection, data);
-    //create ingreso
-    //todo
+    const { idcaja } = await obtener_caja_nro_v2(
+      { nro: 3, idsucursal: data.idsucursal },
+      connection,
+    );
 
-    //store idingreo
+    const id = await db.crear(connection, { ...data, idcaja });
 
-    const idingreso = 0; //to do
+    const idingreso = await crearIngresoV2(connection, {
+      idcaja,
+      fuente: "acreditacion",
+      monto: data.monto,
+    });
+    console.log("id ingreso:" + idingreso)
+    await db.update_fkingreso(id, idingreso, connection);
 
-    await db.update_fkingreso(result.insertId, idingreso);
-
-    return result.insertId;
+    return id;
   };
 
-  doTransaction(__logic, (response) => {
+  doTransaction(__logic, (response, error) => {
+    console.log(response);
+    if (error) {
+      console.log(error);
+    }
     return response.data;
   });
 };
 
-const listar = async (data) => {
-  return await db.listar(data);
+const listar = async (data, callback) => {
+  await db.listar(data, resp=>callback(resp))
 };
 
 module.exports = { crear, listar };
