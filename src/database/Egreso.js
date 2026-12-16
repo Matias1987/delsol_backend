@@ -1,5 +1,9 @@
 const mysql_connection = require("../lib/mysql_connection");
-const { doQuery, doQueryV2 } = require("./helpers/queriesHelper");
+const {
+  doQuery,
+  doQueryV2,
+  doTransaction,
+} = require("./helpers/queriesHelper");
 // Example CRUD methods for Egreso with 'params' and 'callback' arguments
 // Create
 /*
@@ -134,12 +138,57 @@ function getEgresoList(callback) {
   connection.end();
 }
 
+const listar_v2 = async (
+  { fechaDesde = null, fechaHasta = null, fk_motivo = null } = {},
+  callback,
+) => {
+  const logic = async (connection) => {
+    let sql = `
+    SELECT
+      idegreso,
+      monto,
+      fecha,
+      activo,
+      fk_motivo
+    FROM caja_master.cm_egreso
+    WHERE activo = 1
+  `;
+
+    const params = [];
+
+    if (fechaDesde) {
+      sql += ` AND fecha >= ?`;
+      params.push(fechaDesde);
+    }
+
+    if (fechaHasta) {
+      sql += ` AND fecha <= ?`;
+      params.push(fechaHasta);
+    }
+
+    if (fk_motivo) {
+      sql += ` AND fk_motivo = ?`;
+      params.push(fk_motivo);
+    }
+
+    sql += ` ORDER BY fecha DESC`;
+
+    const [rows] = await connection.query(sql, params);
+    console.log(rows)
+    return rows;
+  };
+  doTransaction(logic, (response) => {
+    
+    callback(response);
+  });
+};
+
 module.exports = {
   //createEgreso,
   getEgreso,
   updateEgreso,
   deleteEgreso,
   getEgresoList,
-
   createEgresoV2,
+  listar_v2,
 };

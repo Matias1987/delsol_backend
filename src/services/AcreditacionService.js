@@ -2,6 +2,7 @@ const db = require("../database/Acreditacion");
 const { obtener_caja_nro_v2 } = require("../database/Caja");
 const { doTransaction } = require("../database/helpers/queriesHelper");
 const { crearIngresoV2 } = require("../database/Ingreso");
+const { formatDateTime } = require("../lib/helpers");
 
 const crear = async (data) => {
   /*if (Number(data.monto) <= 0) {
@@ -52,4 +53,28 @@ const listar = async (data, callback) => {
   await db.listar(data, resp=>callback(resp))
 };
 
-module.exports = { crear, listar };
+async function listar_mes(filtros = {}, callback) {
+  const hoy = new Date();
+
+  const fechaDesde = new Date(
+    hoy.getFullYear(),
+    hoy.getMonth(),
+    1
+  );
+
+  const fechaHasta = new Date(
+    hoy.getFullYear(),
+    hoy.getMonth() + 1,
+    1
+  );
+
+  db.listar({
+    ...filtros,
+    fechaDesde: formatDateTime(fechaDesde),
+    fechaHasta: formatDateTime(fechaHasta)
+  },(response)=>{
+    callback(response)
+  });
+}
+
+module.exports = { crear, listar, listar_mes };

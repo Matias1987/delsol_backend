@@ -92,7 +92,35 @@ const listar = async ({
 
     const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
+    console.log({
+      fechaDesde, fechaHasta
+    })
+
     const offset = (page - 1) * pageSize;
+    console.log("###########")
+    console.log(connection.format(`
+      SELECT
+        a.idacreditacion,
+        a.fecha,
+        a.monto,
+        a.tipo_origen,
+        a.referencia,
+        t.nombre AS tarjeta,
+        m.nombre AS obra_social,
+        cb.alias AS cuenta_bancaria
+      FROM caja_master.acreditacion a
+      LEFT JOIN tarjeta t
+        ON t.idtarjeta = a.fk_tarjeta
+      LEFT JOIN mutual m
+        ON m.idmutual = a.fk_obra_social
+      INNER JOIN banco_cuenta_bancaria cb
+        ON cb.id_cuenta_bancaria = a.fk_cuenta_bancaria
+      ${whereClause}
+      ORDER BY a.fecha DESC
+      LIMIT ?
+      OFFSET ?
+      `,
+      [...params, Number(pageSize), Number(offset)]))
 
     const [rows] = await connection.query(
       `

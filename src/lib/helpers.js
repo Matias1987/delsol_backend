@@ -36,9 +36,17 @@ function getSubstring(a, start, length) {
   return trimmed.substring(start, start + length);
 }
 
+function formatDateTime(date) {
+  return date
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+}
+
 module.exports = {
     parse_date_for_mysql,
     get_uid,
     getFormattedDateLocal,
     getSubstring,
+    formatDateTime,
 }

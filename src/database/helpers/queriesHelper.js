@@ -49,6 +49,8 @@ module.exports = {
       await connection.commit();
       callback?.({ data: result });
     } catch (error) {
+      console.log("....error....")
+      console.log(error);
       // 5. Si algo falló en cualquier paso de la lógica, revertimos todo
       try {
         await connection.rollback();
