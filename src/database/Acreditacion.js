@@ -98,13 +98,14 @@ const listar = async ({
 
     const offset = (page - 1) * pageSize;
     console.log("###########")
-    console.log(connection.format(`
+    /*console.log(connection.format(`
       SELECT
         a.idacreditacion,
         a.fecha,
         a.monto,
         a.tipo_origen,
         a.referencia,
+        a.fk_tarjeta,
         t.nombre AS tarjeta,
         m.nombre AS obra_social,
         cb.alias AS cuenta_bancaria
@@ -120,7 +121,7 @@ const listar = async ({
       LIMIT ?
       OFFSET ?
       `,
-      [...params, Number(pageSize), Number(offset)]))
+      [...params, Number(pageSize), Number(offset)]))*/
 
     const [rows] = await connection.query(
       `
@@ -130,9 +131,10 @@ const listar = async ({
         a.monto,
         a.tipo_origen,
         a.referencia,
-        t.nombre AS tarjeta,
+        a.fk_tarjeta,
+        t.nombre AS nombre_tarjeta,
         m.nombre AS obra_social,
-        cb.alias AS cuenta_bancaria
+        cb.alias AS cuenta_nombre
       FROM caja_master.acreditacion a
       LEFT JOIN tarjeta t
         ON t.idtarjeta = a.fk_tarjeta

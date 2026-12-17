@@ -26,18 +26,18 @@ function createEgreso(params, callback) {
   });
   connection.end();
 }*/
-function createEgresoV2(params, callback) {
-  const { fk_caja, fk_motivo, monto, modos, fk_deuda } = params;
-
+async function createEgresoV2(params, callback) {
+  const { idcaja, idMotivo, monto, comentarios, fk_deuda } = params;
+  console.log(params);
   const _fk_deuda = fk_deuda || null;
-
-  const values = [fk_caja, fk_motivo, monto, modos, _fk_deuda];
+  const _comentarios = comentarios ?? null;
+  const values = [idcaja, idMotivo, monto, _comentarios, _fk_deuda];
   const sql = `insert into 
-  caja_master.cm_egreso (fk_caja, fk_motivo, monto, fk_deuda) 
+  caja_master.cm_egreso (fk_caja, fk_motivo, monto, fk_deuda, comentarios) 
   values (?)`;
 
-  console.log(sql);
-  const [response] = doQueryV2(sql, values);
+  console.log(values);
+  const response = await doQueryV2(sql, [values]);
 
   callback(null, { id: response.insertId });
 }
@@ -145,40 +145,41 @@ const listar_v2 = async (
   const logic = async (connection) => {
     let sql = `
     SELECT
-      idegreso,
-      monto,
-      fecha,
-      activo,
-      fk_motivo
-    FROM caja_master.cm_egreso
-    WHERE activo = 1
+      e.idegreso,
+      e.monto,
+      e.fecha,
+      e.activo,
+      e.fk_motivo,
+      cg.nombre as motivo
+    FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo
+    WHERE e.activo = 1
   `;
 
     const params = [];
 
     if (fechaDesde) {
-      sql += ` AND fecha >= ?`;
+      sql += ` AND e.fecha >= ?`;
       params.push(fechaDesde);
     }
 
     if (fechaHasta) {
-      sql += ` AND fecha <= ?`;
+      sql += ` AND e.fecha <= ?`;
       params.push(fechaHasta);
     }
 
     if (fk_motivo) {
-      sql += ` AND fk_motivo = ?`;
+      sql += ` AND e.fk_motivo = ?`;
       params.push(fk_motivo);
     }
 
-    sql += ` ORDER BY fecha DESC`;
+    sql += ` ORDER BY e.fecha DESC`;
 
+    //console.log(connection.format(sql))
     const [rows] = await connection.query(sql, params);
-    console.log(rows)
+    console.log(rows);
     return rows;
   };
   doTransaction(logic, (response) => {
-    
     callback(response);
   });
 };
