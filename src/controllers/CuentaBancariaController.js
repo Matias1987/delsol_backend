@@ -2,7 +2,7 @@ const service = require("../services/CuentaBancariaService");
 
 const agregarCuentaBancaria = (req,res)=>{
     const {body} = req;
-    service.activarCuentaBancaria(body,(response)=>{
+    service.agregarCuentaBancaria(body,(response)=>{
         res.json(response);
     })
 }

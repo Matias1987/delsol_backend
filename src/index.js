@@ -352,6 +352,12 @@ app.use("/api/v1/movimiento_stock", movimientoStockRouter);
 const acreditacionRouter = require("./v1/routes/AcreditacionRoutes");
 app.use("/api/v1/acreditacion", acreditacionRouter);
 
+const dashboardAdminRouter = require("./v1/routes/DashboardAdminRoutes")
+app.use("/api/v1/dashboard_admin", dashboardAdminRouter)
+
+const monedaRouter = require("./v1/routes/MonedaRoutes")
+app.use("/api/v1/monedas", monedaRouter)
+
 /*
 app.listen(port, () => {
     console.log('api is listening on port ' + port)
