@@ -402,7 +402,7 @@ const obtener_datos_pagare = (data, callback) => {
       const r = rows[0];
 
       doQuery(query_mp, (resp1) => {
-        const _rows = resp1;
+        const _rows = resp1.data;
         var monto_entrega = 0;
 
         if (_rows.length > 0) {

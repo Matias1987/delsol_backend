@@ -175,4 +175,93 @@ const update_fkingreso = async (idtransaccion, idingreso, connection) => {
   const q = `update caja_master.acreditacion a set a.fk_ingreso=? where a.idacreditacion=?`;
   return await connection.query(q, [idingreso, idtransaccion]);
 };
+
+/*
+{
+  "tipo_origen": "OBRA_SOCIAL",
+  "fk_obra_social": 15,
+  "fecha": "2026-12-19",
+  "monto": 850000,
+  "referencia": "Liquidación noviembre",
+  "observaciones": "",
+  "pagos": [
+    {
+      "medio_pago": "TRANSFERENCIA",
+      "monto": 350000,
+      "fk_cuenta_bancaria": 2
+    },
+    {
+      "medio_pago": "CHEQUE",
+      "monto": 200000,
+      "cheque": {
+        "numero_cheque": "001234",
+        "tipo_cheque": "DIFERIDO",
+        "banco_emisor": "Galicia",
+        "titular": "Obra Social Ejemplo",
+        "cuit_librador": "30-12345678-9",
+        "fecha_emision": "2026-12-19",
+        "fecha_pago": "2027-01-15"
+      }
+    },
+    {
+      "medio_pago": "CHEQUE",
+      "monto": 300000,
+      "cheque": {
+        "numero_cheque": "001235",
+        "tipo_cheque": "DIFERIDO",
+        "banco_emisor": "Galicia",
+        "titular": "Obra Social Ejemplo",
+        "fecha_emision": "2026-12-19",
+        "fecha_pago": "2027-01-30"
+      }
+    }
+  ]
+}
+*/
+const crear_v2 = async (connection ,data) => {
+   /**
+    * class AcreditacionModel {
+  static async crear(data, connection) {
+    const {
+      tipo_origen,
+      fk_tarjeta = null,
+      fk_obra_social = null,
+      fecha,
+      monto,
+      referencia = null,
+      observaciones = null,
+    } = data;
+
+    const sql = `
+      INSERT INTO acreditacion (
+        tipo_origen,
+        fk_tarjeta,
+        fk_obra_social,
+        fecha,
+        monto,
+        referencia,
+        observaciones
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    const [result] = await connection.execute(sql, [
+      tipo_origen,
+      fk_tarjeta,
+      fk_obra_social,
+      fecha,
+      monto,
+      referencia,
+      observaciones,
+    ]);
+
+    return result.insertId;
+  }
+}
+
+module.exports = AcreditacionModel;
+    */
+}
+
+
 module.exports = { crear, listar, obtenerPorId, update_fkingreso };
