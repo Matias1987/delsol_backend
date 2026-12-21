@@ -488,7 +488,7 @@ const obtener_caja_nro_v2 = async (
   { nro, idsucursal = 6, estado = "ABIERTA" },
   connection,
 ) => {
-  const query = `select c.idcaja from caja c where c.nro=? and c.estado=? and c.sucursal_idsucursal=?`;
+  const query = `select c.idcaja from caja c where c.nro=? and c.estado=?`;
   const [response] = await connection.query(query, [nro, estado, idsucursal]);
   return { idcaja: response[0].idcaja };
 };

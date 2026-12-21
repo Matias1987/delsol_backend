@@ -28,16 +28,20 @@ function createEgreso(params, callback) {
 }*/
 async function createEgresoV2(params, callback) {
   const { idcaja, idMotivo, monto, comentarios, fk_deuda } = params;
+  console.log("crear egreso")
   console.log(params);
   const _fk_deuda = fk_deuda || null;
   const _comentarios = comentarios ?? null;
-  const values = [idcaja, idMotivo, monto, _comentarios, _fk_deuda];
+  const values = [idcaja, idMotivo, monto,_fk_deuda, _comentarios ];
   const sql = `insert into 
   caja_master.cm_egreso (fk_caja, fk_motivo, monto, fk_deuda, comentarios) 
-  values (?)`;
+  values (?, ?, ?, ?, ?)`;
 
   console.log(values);
-  const response = await doQueryV2(sql, [values]);
+
+  
+
+  const response = await doQueryV2(sql, values);
 
   callback(null, { id: response.insertId });
 }
