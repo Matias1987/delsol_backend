@@ -37,6 +37,7 @@ const agregarEnvio = (req, res) => {
     cantidad_total: body.cantidad_total,
     id_sucursal_origen: body.id_sucursal_origen,
     items: [] /*body.items*/,
+    id_pedido: body.id_pedido ?? null
   };
 
   body.items.forEach((e) => {

@@ -1,4 +1,8 @@
-const { doTransaction, doQuery, doQueryV2 } = require("./helpers/queriesHelper");
+const {
+  doTransaction,
+  doQuery,
+  doQueryV2,
+} = require("./helpers/queriesHelper");
 
 const lista_pedidos = async (data, callback) => {
   const { idsucursal_origen, tipo, idsucursal_dest } = data;
@@ -6,7 +10,7 @@ const lista_pedidos = async (data, callback) => {
   console.log("Executing query with data:", JSON.stringify(data));
 
   // 1. Clean up mapping logic using an object lookup for readability
-  const tipoMap = { 1: "INT", 2: "COMPRA" };
+  const tipoMap = { 1: "INTERNO", 2: "COMPRA" };
   const _tipo = tipoMap[tipo] || null; // Use null instead of "0" string fallback
 
   // 2. Base query using safe alias names and raw column ordering
@@ -21,6 +25,7 @@ const lista_pedidos = async (data, callback) => {
       p.cant_total_pedida,
       p.cant_total_recibida,
       p.comentarios,
+      p.estado,
       prov.nombre AS nombre_proveedor,
       s.nombre AS nombre_sucursal_pedido,
       s2.nombre AS nombre_sucursal_origen
@@ -60,11 +65,10 @@ const lista_pedidos = async (data, callback) => {
 
   // 5. Pass query and parameters safely to your DB driver execution layer
   // const [rows] = await db.execute(query, queryParams);
-
+  console.log("obteniendo pedidos:...");
   const response = await doQueryV2(query, queryParams);
 
   callback(response[0]);
-
 };
 
 const detalle_pedido = ({ idpedido }, callback) => {
@@ -191,6 +195,25 @@ const insert_pedido = (
   callback,
 ) => {
   const logic = async (connection) => {
+    console.log(
+      connection.format(
+        `INSERT INTO pedido (
+        sucursal_origen, usuario_idusuario, tipo,
+        proveedor_idproveedor, sucursal_pedido,
+        cant_total_pedida, cant_total_recibida, comentarios
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          sucursal_origen,
+          usuario_idusuario,
+          tipo,
+          proveedor_idproveedor ?? null,
+          sucursal_pedido ?? null,
+          cant_total_pedida ?? null,
+          0, // cant_total_recibida inicial
+          comentarios ?? null,
+        ],
+      ),
+    );
     const [pedidoResult] = await connection.query(
       `INSERT INTO pedido (
         sucursal_origen, usuario_idusuario, tipo,
@@ -344,6 +367,24 @@ const cambiar_estado_pedido = ({ nuevoEstado, pedidoId }, callback) => {
     callback(response);
   });
 };
+const do_cambiar_estado_pedido = async (
+  { nuevoEstado, pedidoId },
+  connection,
+) => {
+  const [result] = await connection.query(
+    `UPDATE pedido
+       SET estado = ?
+       WHERE idpedido = ?`,
+    [nuevoEstado, pedidoId],
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Pedido no encontrado");
+  }
+
+  return result.affectedRows;
+};
+
 const productos_pedidos_pendientes = ({ pedidoId }, callback) => {
   const logic = async (connection) => {
     const [rows] = await connection.query(
@@ -370,6 +411,15 @@ const productos_pedidos_pendientes = ({ pedidoId }, callback) => {
   });
 };
 
+const get_estado_pedido = async (idpedido, connection) => {
+  const query = `select p.idpedido, p.estado from pedido p where p.idpedido=?`;
+  const [result] = await connection.query(query, [idpedido]);
+  if (result.length > 0) {
+    return result[0].estado;
+  }
+  return "NOTFOUND";
+};
+
 /*++++++++++++++++++++++++++*/
 /*INFORMES*/
 /*++++++++++++++++++++++++++*/
@@ -383,4 +433,6 @@ module.exports = {
   detalle_pedido,
   cambiar_estado_pedido,
   productos_pedidos_pendientes,
+  do_cambiar_estado_pedido,
+  get_estado_pedido,
 };

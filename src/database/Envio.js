@@ -3,7 +3,7 @@ const { doTransaction } = require("./helpers/queriesHelper");
 
 const envio_queries = require("./queries/envioQueries");
 const { registrarMovimientos } = require("./MovimientoStock");
-
+const pedidoDB = require("./Pedido");
 const obtenerEnvios = (callback) => {
   const connection = mysql_connection.getConnection();
   connection.connect();
@@ -34,25 +34,52 @@ const agregar_envio_v2 = async (data, callback) => {
     cantidad_total,
     id_sucursal_origen,
     items,
+    id_pedido,
   } = data;
-  
+
+  const _id_pedido = id_pedido ?? null;
+
   const _logic = async (connection) => {
+    /**
+     * si el envio es de un pedido y el pedido fue anulado no realizar el envio
+     */
+
+    if (_id_pedido) {
+      const estado = await pedidoDB.get_estado_pedido(_id_pedido, connection);
+
+      if (estado != "GENERADO" && estado != "PENDIENTE") {
+        return { err: 1, msg: "PEDIDO ANULADO O NO ENCONTRADO" };
+      }
+    }
+
     // 1. Crear envío
     const queryInsertEnvio = `
       INSERT INTO envio (
         sucursal_idsucursal,
         usuario_idusuario,
         cantidad_total,
-        sucursal_origen
+        sucursal_origen,
+        id_pedido
       )
-      VALUES (?,?,?,?)
+      VALUES (?,?,?,?,?)
     `;
+
+    console.log(
+      connection.format(queryInsertEnvio, [
+        sucursal_idsucursal,
+        usuario_idusuario,
+        cantidad_total,
+        id_sucursal_origen,
+        _id_pedido,
+      ]),
+    );
 
     const [envioResult] = await connection.query(queryInsertEnvio, [
       sucursal_idsucursal,
       usuario_idusuario,
       cantidad_total,
       id_sucursal_origen,
+      _id_pedido,
     ]);
 
     const envioId = envioResult.insertId;
@@ -100,6 +127,16 @@ const agregar_envio_v2 = async (data, callback) => {
       connection,
     );
 
+    if (_id_pedido) {
+      await pedidoDB.do_cambiar_estado_pedido(
+        {
+          nuevoEstado: "TERMINADO",
+          pedidoId: _id_pedido,
+        },
+        connection,
+      );
+    }
+
     return {
       insertId: envioId,
       insertItemsResponse,
@@ -107,8 +144,12 @@ const agregar_envio_v2 = async (data, callback) => {
     };
   };
 
-  doTransaction(_logic, response=>{
+  doTransaction(_logic, (response) => {
     console.log("response agregar_envio_v2", response);
+    if(response.data.err)
+    {
+      return callback({err:1, msg:"error al agregar envio"})
+    }
     return callback(response.data.insertId);
   });
 };
@@ -153,7 +194,13 @@ const obtener_envios_pendientes_sucursal = (idsucursal, callback) => {
   connection.end();
 };
 
-const cargarEnvioV2 = async (idenvio, idsucursal, callback, idusuario = -1) => {
+const cargarEnvioV2 = async (
+  idenvio,
+  idsucursal,
+  callback,
+  idusuario = -1,
+  idpedido = null,
+) => {
   const query_select_envio = `select e.idenvio from envio e where e.idenvio=? and e.estado='GENERADO'`;
   const query_insert_stock = `INSERT ignore INTO stock (codigo_idcodigo,sucursal_idsucursal,cantidad)
         ( SELECT ehs.codigo_idcodigo, ? , 0 FROM envio_has_stock ehs WHERE ehs.envio_idenvio =? ) `;
@@ -178,6 +225,7 @@ const cargarEnvioV2 = async (idenvio, idsucursal, callback, idusuario = -1) => {
     );
 
     await connection.query(update_envio, [idenvio]);
+
     return 1;
   };
 
@@ -214,7 +262,10 @@ const anular_envio_v2 = async (idenvio, callback, idusuario = -1) => {
     return { msg: "envio anulado correctamente", status: "success" };
   };
 
-  doTransaction(__logic, (resp)=> {console.log(resp); callback(resp)});
+  doTransaction(__logic, (resp) => {
+    console.log(resp);
+    callback(resp);
+  });
 };
 
 const search_stock_envio = (data, callback) => {

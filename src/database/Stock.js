@@ -867,11 +867,11 @@ const modificar_cantidad = (data, callback) => {
       [
         {
           productoId: data.idcodigo,
-          usuarioId: data.fkusuario,
+          usuarioId: data.uid_0,
           tipo: "CORRECCION",
           cantidad: data.dif,
           referenciaTabla: "stock",
-          referenciaId: data.idstock,
+          referenciaId: data.idcodigo,
           sucursalId: data.fksucursal,
         },
       ],

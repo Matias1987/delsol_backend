@@ -21,9 +21,19 @@ const detalle_pedido = (data, callback) => {
   });
 };
 
+const anular_pedido = (data, callback) => {
+  db.cambiar_estado_pedido(
+    { nuevoEstado: "ANULADO", pedidoId: data.idpedido },
+    (response) => {
+      callback(response);
+    },
+  );
+};
+
 module.exports = {
   crearPedido,
   actualizar_pedido,
   lista_pedidos,
   detalle_pedido,
+  anular_pedido,
 };
