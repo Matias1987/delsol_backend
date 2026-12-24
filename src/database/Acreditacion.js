@@ -1,13 +1,28 @@
-// models/acreditacion.model.js
-
-const { obtener_caja_nro_v2 } = require("./Caja");
 const { doTransaction } = require("./helpers/queriesHelper");
 
+const convertirFechaMySQL = (fecha) => {
+  if (typeof fecha !== "string" || !fecha.trim()) {
+    throw new Error("Fecha inválida");
+  }
+
+  // Excepción: fecha sin hora (YYYY-MM-DD)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    return `${fecha} 00:00:00`;
+  }
+
+  // Comportamiento original
+  const date = new Date(fecha);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Formato de fecha inválido");
+  }
+
+  return date.toISOString().slice(0, 19).replace("T", " ");
+};
+
 const crear = async (connection, data) => {
-  const mysqlDate = new Date(data.fecha)
-    .toISOString()
-    .slice(0, 19)
-    .replace("T", " ");
+  console.log(data)
+  const mysqlDate = convertirFechaMySQL(data.fecha);
 
   const [result] = await connection.query(
     `
@@ -64,13 +79,10 @@ const obtenerPorId = async (id) => {
   return rows[0];
 };
 
-const listar = async ({
-  page = 1,
-  pageSize = 50,
-  fechaDesde,
-  fechaHasta,
-  tipoOrigen,
-}, callback) => {
+const listar = async (
+  { page = 1, pageSize = 50, fechaDesde, fechaHasta, tipoOrigen },
+  callback,
+) => {
   const logic = async (connection) => {
     const where = [];
     const params = [];
@@ -93,11 +105,12 @@ const listar = async ({
     const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
     console.log({
-      fechaDesde, fechaHasta
-    })
+      fechaDesde,
+      fechaHasta,
+    });
 
     const offset = (page - 1) * pageSize;
-    console.log("###########")
+    console.log("###########");
     /*console.log(connection.format(`
       SELECT
         a.idacreditacion,
@@ -166,7 +179,7 @@ const listar = async ({
   };
 
   return await doTransaction(logic, (resp) => {
-    console.log(JSON.stringify(resp))
+    console.log(JSON.stringify(resp));
     callback(resp.data);
   });
 };
@@ -218,8 +231,8 @@ const update_fkingreso = async (idtransaccion, idingreso, connection) => {
   ]
 }
 */
-const crear_v2 = async (connection ,data) => {
-   /**
+const crear_v2 = async (connection, data) => {
+  /**
     * class AcreditacionModel {
   static async crear(data, connection) {
     const {
@@ -261,7 +274,67 @@ const crear_v2 = async (connection ,data) => {
 
 module.exports = AcreditacionModel;
     */
-}
+};
+/*
+const importar = async (movimientos) => {
+    const connection = await pool.getConnection();
 
+    let transaccionIniciada = false;
+
+    try {
+      await connection.beginTransaction();
+      transaccionIniciada = true;
+
+      const ids = [];
+
+      const sql = `
+        INSERT INTO acreditacion (
+          fecha,
+          monto
+        )
+        VALUES (
+          ?,
+          CAST(? AS DECIMAL(20,6))
+        )
+      `;
+
+      for (const movimiento of movimientos) {
+        const [resultado] = await connection.execute(
+          sql,
+          [
+            movimiento.fecha,
+            movimiento.monto,
+          ]
+        );
+
+        ids.push(resultado.insertId);
+      }
+
+      await connection.commit();
+      transaccionIniciada = false;
+
+      return {
+        cantidad: ids.length,
+        ids,
+      };
+
+    } catch (error) {
+      if (transaccionIniciada) {
+        try {
+          await connection.rollback();
+        } catch (rollbackError) {
+          console.error(
+            "Error al revertir importación:",
+            rollbackError
+          );
+        }
+      }
+
+      throw error;
+
+    } finally {
+      connection.release();
+    }
+  }*/
 
 module.exports = { crear, listar, obtenerPorId, update_fkingreso };
