@@ -152,7 +152,7 @@ const obtener_cajas_fecha = (fecha, callback) => {
     sdo.caja_idcaja = c.idcaja AND
     s.idsucursal = c.sucursal_idsucursal AND 
     DATE(c.fecha)=DATE(${escapeHelper(fecha)});`;
-  console.log(sql);
+    
   doQuery(sql, (resp) => {
     const rows = resp.data || null;
     if (rows == null) {
@@ -162,7 +162,6 @@ const obtener_cajas_fecha = (fecha, callback) => {
         callback(rows);
       } else {
         callback({ message: "error, no se encontro", status: "error" });
-        console.log("no hay rows");
       }
     }
   });
@@ -219,7 +218,7 @@ const obtener_cajas_fecha_b = (fecha, callback) => {
             ) _o GROUP BY _o.caja_idcaja
     ) sdo ON sdo.caja_idcaja = q1.idcaja
 	 ;`;
-  console.log(sql);
+   
   doQuery(sql, (resp) => {
     const rows = resp.data || null;
     if (rows == null) {

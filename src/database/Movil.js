@@ -60,8 +60,6 @@ const { doTransaction } = require("./helpers/queriesHelper");
 const insert = (data, callback) => {
   const { vendedorId, sucursalId, dni, receta } = data;
 
-  console.log(JSON.stringify(data));
-
   const codigo = "TEST";
   const estado = "PENDIENTE";
   let clienteNombre = "";

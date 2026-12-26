@@ -16,7 +16,6 @@ const obtener_progreso_sucursal_objetivo = (req, res) =>{
     const {body} = req
     service.obtener_progreso_sucursal_objetivo(body,response=>{
         //two rows expected
-        console.log(JSON.stringify(response))
         const result = {
             ventas:0,
             objetivo:0,

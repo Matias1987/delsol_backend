@@ -1,7 +1,7 @@
 const { doQuery } = require("./helpers/queriesHelper");
 
 const agregar_item_adicional = (data, callback) => {
-    console.log(data);
+
     const idtrabajo = +data.fktrabajo > 0? data.fktrabajo : 'NULL';
 
     const list = []
@@ -24,10 +24,10 @@ const agregar_item_adicional = (data, callback) => {
             return
         }
         let _q = list.pop()
-        console.log(_q)
+        
         doQuery(_q,(resp)=>{do_queries(_callback)})
     }
-    console.log(query)
+    
     doQuery(query,(resp)=>{
         do_queries(_=>{callback(resp.data)});
     });

@@ -41,9 +41,7 @@ const agregarCaja = (req, res) => {
         data: { message: "User is not authorized to open a caja" },
       });
     }
-    console.log("Agregar Caja")
     cajaService.agregarCaja(body, (id) => {
-      console.log("Done. id: " + id);
       res.status(201).send({ status: "OK", data: id });
     });
   });
@@ -100,7 +98,6 @@ const resumen_caja = (req, res) => {
 
 const obtener_cajas_fecha = (req, res) => {
   const { body } = req;
-  //console.log(JSON.stringify(body));
   cajaService.obtener_cajas_fecha(body.fecha, (resp) => {
     res.status(201).send({ status: "OK", data: resp });
   });
@@ -111,7 +108,6 @@ const cambiar_estado_caja = (req, res) => {
     body: { idcaja, estado },
   } = req;
 
-  console.log(idcaja, estado);
   cajaService.cambiar_estado_caja({ idcaja, estado }, (resp) => {
     res.status(201).send({ status: "OK", data: resp });
   });

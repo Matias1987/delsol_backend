@@ -26,7 +26,6 @@ const get_default_image = (req, res) => {
   const {
     params: { idproducto },
   } = req;
-  console.log(idproducto);
   service.get_default_image({ idproducto: idproducto }, (response) => {
     res.status(201).send({ status: "OK", data: response });
   });

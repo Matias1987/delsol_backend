@@ -126,7 +126,7 @@ const agregar_medico = (data, callback) => {
   connection.end();
 };
 const actualizar_medico = (data, callback) => {
-  console.log(JSON.stringify(data));
+  
   const connection = mysql_connection.getConnection();
   connection.connect();
   var sql = `update medico m set 
@@ -135,7 +135,6 @@ const actualizar_medico = (data, callback) => {
     m.direccion=${connection.escape(data.direccion)}, 
     m.telefono=${connection.escape(data.telefono)} 
     where m.idmedico=${connection.escape(data.idmedico)}`;
-  console.log(sql);
 
   connection.query(sql, (err, result, fields) => {
     return callback(result.insertId);
@@ -154,10 +153,9 @@ const deshabilitar_medico = (data, callback) => {
 };
 
 const pin_medico = ({ idmedico, pin }, callback) => {
-  console.log(JSON.stringify({ idmedico, pin }));
 
   const query = `update medico m set m.pinned=${pin} where m.idmedico=${idmedico};`;
-  console.log(query);
+ 
   doQuery(query, (response) => {
     callback(response);
   });

@@ -18,8 +18,6 @@ const crear = async (req, res) => {
 const listar = async (req, res) => {
   try {
     await service.listar(req.query, (result) => {
-      console.log("result::::");
-      console.log(JSON.stringify(result));
       return res.status(201).json({
         ok: true,
         ...result,
@@ -35,8 +33,6 @@ const listar = async (req, res) => {
 const listar_mes = async (req, res) => {
   try {
     await service.listar_mes(req.query, (result) => {
-      console.log("result::::");
-      console.log(JSON.stringify(result));
       return res.status(201).json({
         ok: true,
         ...result,

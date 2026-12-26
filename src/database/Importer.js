@@ -3,12 +3,10 @@ const mysql_connection = require("../lib/mysql_connection");
 const get_str = str => (str||"").trim()
 
 const doQuery = ( query, callback) => {
-    console.log("=======================================================")
-    console.log(query)
+    
     const connection = mysql_connection.getConnection()
     connection.connect();
     connection.query(query,(err,response)=>{
-        console.log(JSON.stringify(response));
         callback(err, response);
     });
     connection.end();
@@ -59,7 +57,6 @@ const crear_codigo = (id_subgrupo, parts, callback) =>{
 
 const get_field = (field, result, err) => {
     
-    console.log(JSON.stringify(result))
     if(err) {return -1;}
     if((result||[]).length>0){
         return result[0][field]
@@ -131,7 +128,6 @@ const get_subgrupo_id = (parts, callback) => {
 }
 
 const process = (parts, lvl, idparent, atFinish) =>{
-    console.log(`procesando: ${JSON.stringify(parts, lvl, idparent)} ` )
 
     if(parts.length < lvl) {
         console.log("No more parts to process")
@@ -205,7 +201,6 @@ const process = (parts, lvl, idparent, atFinish) =>{
 
 
 const importar = (data, callback) =>{
-    console.log(`trying to import this data: ${data.data}`)
     const _data = data.data.split(',');
     process(_data,0,-1,(idsubgrupo)=>{
         crear_codigo(idsubgrupo, _data, (err, idcodigo)=>{
@@ -223,20 +218,3 @@ const importar = (data, callback) =>{
 
 module.exports = {importar} 
 
-/**
- * 
-SELECT CONCAT(f.nombre_corto,',', sf.nombre_corto,',', g.nombre_corto,',',sg.nombre_corto,',',c.codigo,',',c.descripcion, ',', c.precio) AS 'cod'
-FROM 
-familia f , subfamilia sf, grupo g , subgrupo sg, codigo c
-WHERE 
-f.idfamilia = sf.familia_idfamilia AND 
-sf.idsubfamilia = g.subfamilia_idsubfamilia AND 
-g.idgrupo = sg.grupo_idgrupo AND 
-sg.idsubgrupo = c.subgrupo_idsubgrupo AND 
-(case when ''<>'' then f.idfamilia=0 ELSE TRUE END) AND 
-(case when ''<>'' then sf.idsubfamilia=0 ELSE TRUE END) AND 
-(case when ''<>'' then g.idgrupo=0 ELSE TRUE END) AND 
-(case when ''<>'' then sg.idsubgrupo=0 ELSE TRUE END)
-; 
-
- */

@@ -160,8 +160,6 @@ const obtener_ficha_proveedor = (
  ) gl ORDER BY gl.fecha asc                             
 ;`;
 
-  console.log(query);
-
   doQuery(query, (resp) => {
     callback(resp.data);
   });
@@ -309,7 +307,7 @@ const agregar_pago_compra = (data, callback) => {
   const __logic = async (connection) => {
     const queries_pago_compras = get_agregar_pago_compra_queries(data);
     for (let i = 0; i < queries_pago_compras.length; i++) {
-      console.log(queries_pago_compras[i]);
+      
       await connection.query(queries_pago_compras[i]);
     }
   };

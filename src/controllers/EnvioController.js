@@ -30,7 +30,6 @@ const agregarEnvio = (req, res) => {
   );
 
   const { body } = req;
-  //console.log("body: ", JSON.stringify( body))
   const nuevo_envio = {
     sucursal_idsucursal: body.sucursal_idsucursal,
     usuario_idusuario: body.usuario_idusuario,

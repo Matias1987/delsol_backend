@@ -4,10 +4,6 @@ const sorteoQueries = require("./queries/sorteoQueries")
 
 const generarSorteo = (data, callback) =>{
 
-    console.log(JSON.stringify(data))
-
-    //return
-
     const connection = mysql_connection.getConnection()
 
     const uid = get_uid(1)

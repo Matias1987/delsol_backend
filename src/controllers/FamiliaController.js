@@ -1,7 +1,6 @@
 const familiaService = require("../services/FamiliaService")
 
 const obtenerFamilias = (req, res) => {
-  //console.log(JSON.stringify(req))
   familiaService.obtenerFamilias((rows)=>{
     res.status(201).send({status:'OK',data:rows});
   })
@@ -36,7 +35,6 @@ const obtener_familias_opt = (req,res)=>{
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
   //console.log(req)
-  console.log(req.cookies)
   familiaService.obtener_familias_opt((rows)=>{
     res.status(201).send({status:'OK',data:rows});
   })

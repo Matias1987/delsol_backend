@@ -9,7 +9,6 @@ const validate_request = (req,res) => {
 }
 
 const generate_new_request= (req ,res) => {
-    //console.log(JSON.stringify(req))
     const {body} = req;
     service.generate_new_request({...body, ip: req.ip}, response=>{
         res.send({status:"OK", data:response});

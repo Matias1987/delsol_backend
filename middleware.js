@@ -14,7 +14,6 @@ let checkToken = (req, res, next) => {
       res.status(201).send({estado:"not loged in", logged:0})
     }
   /*
-  console.log("TOKEN PRESENTE")
   let token = req.headers['x-access-token'] || req.headers['authorization']; // Express headers are auto converted to lowercase
 
   if(!token)

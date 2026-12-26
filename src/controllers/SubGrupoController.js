@@ -97,9 +97,6 @@ const modificar_multiplicador = (req, res) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
   const {body} = req;
-  console.log("modificar mult. CONTROLLER")
-  console.log(JSON.stringify(body))
-
   subgrupoService.modificar_multiplicador(body.categoria, body.id, body.value, body.incrementar, (data)=>{
     res.status(201).send({status:'OK', data:data});
   })

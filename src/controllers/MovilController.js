@@ -19,10 +19,6 @@ const obtenerVendedores = (req, res) => {
 };
 
 const listarOperacionesMovil = (req, res) => {
-  //console.log(req);
- console.log(req.query);
- //console.log(req.params);
- //console.log(req.originalUrl);
 
   const { sucursalId, estado, usuarioId } = req.query;
 
