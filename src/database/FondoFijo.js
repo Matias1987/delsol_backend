@@ -1,94 +1,62 @@
 const mysql_connection = require("../lib/mysql_connection");
-
-const doQuery = (query, callback) => {
-  const connection = mysql_connection.getConnection();
-  connection.connect();
-  if (!connection) {
-    console.error("Database connection failed");
-    return callback(new Error("Database connection failed"));
-  }
-  connection.query(query, (err, results) => {
-    if (err) {
-      console.error("Database query error:", err);
-      return callback(err);
-    }
-    console.log("Query executed successfully:", query);
-    callback(null, results);
-  });
-  connection.end();
-};
-
+const { doTransaction, doQueryV2 } = require("./helpers/queriesHelper");
+const gastoDb = require("./Gasto")
 // Create FondoFijo
 function create(params, callback) {
-  const sql = `INSERT INTO caja (sucursal_idsucursal, monto_inicial, estado, nro) VALUES (?, ?, ?, ?)`;
-  doQuery(sql, (err, results) => {
-    if (err) return callback(err);
-    const id = results.insertId;
-    callback({ id, ...params });
-  });
+  const { idsucursal, saldo, saldoMinimo } = params;
+  const _logic = async (connection) => {
+    //ver si ya existe
+    const [result] = await connection.query(
+      "select * from caja c where c.sucursal_idsucursal= ? and c.nro=2",
+      [idsucursal],
+    );
+
+    if (result.length > 0) {
+      return { error: 1, msg: "caja existente" };
+    }
+
+    console.log(connection.format("insert into caja (sucursal_idsucursal, monto_inicial, estado, nro, saldo, saldo_minimo) values (?,?,?,?,?,?)",[idsucursal, 0, "ABIERTA", 2, saldo, saldoMinimo]))
+
+    const response = await connection.query(
+      "insert into caja (sucursal_idsucursal, monto_inicial, estado, nro, saldo, saldo_minimo) values (?,?,?,?,?,?)",
+      [idsucursal, 0, "ABIERTA", 2, saldo, saldoMinimo],
+    );
+
+    return response[0].insertId;
+  };
+
+  doTransaction(_logic, (response) => callback(response));
 }
 
 // Get all FondoFijo
-function getAll(callback) {
-  console.log("get all......");
-  const sql = `SELECT s.nombre as 'sucursal', c.* FROM caja c inner join sucursal s on s.idsucursal = c.sucursal_idsucursal where c.nro=2 and c.estado='ABIERTA'`;
-  doQuery(sql, (err, results) => {
-    if (err) {
-      console.log("error....");
-      return callback(err);
-    }
-    callback(results);
-  });
+async function getAll() {
+  const sql = `SELECT s.nombre, c.idcaja, s.idsucursal, c.saldo, c.saldo_minimo, c.estado FROM caja c inner join sucursal s on s.idsucursal = c.sucursal_idsucursal where c.nro=2`;
+
+  const [result] = await doQueryV2(sql, []);
+  console.log(result)
+  return result;
 }
 
 // Get FondoFijo by ID
-function GetOperacionesFF(data, callback) {
-  const sql = `SELECT * FROM (
-                SELECT 
-                g.idgasto AS 'id',
-                'gasto' AS 'tipo',
-                g.fecha,
-                date_format(g.fecha, '%d/%m/%Y') AS 'fecha_fmt',
-                format(g.monto,2,'pt_BR') as 'monto',
-                cg.nombre AS 'concepto'
-                FROM optica_online_final.gasto g 
-                INNER JOIN optica_online_final.concepto_gasto cg ON cg.idconcepto_gasto = g.concepto_gasto_idconcepto_gasto 
-                WHERE g.caja_idcaja=${data.idcaja}
-                union
-                SELECT 
-                i.idingreso AS 'id',
-                'ingreso' AS 'tipo',
-                i.fecha,
-                date_format(i.fecha, '%d/%m/%Y') AS 'fecha_fmt',
-                format(i.monto,2,'pt_BR') as 'monto',
-                '' AS 'concepto'
-                FROM caja_master.cm_ingreso i 
-                WHERE i.fk_caja=${data.idcaja}
-                union
-                SELECT 
-                e.idegreso AS 'id',
-                'egreso' AS 'tipo',
-                e.fecha,
-                date_format(e.fecha, '%d/%m/%Y') AS 'fecha_fmt',
-                format(e.monto,2,'pt_BR') as 'monto',
-                'egreso' AS 'concepto'
-                FROM caja_master.cm_egreso e 
-                WHERE e.fk_caja=${data.idcaja}
-                ) op
-                ORDER BY op.fecha ASC;`;
-  console.log("SQL Query:", sql);
-  doQuery(sql, (err, results) => {
-    if (err) return callback(err);
-    callback(results);
-  });
+async function GetOperacionesFF(data, callback) {
+  const sql = `SELECT g.*
+FROM gasto g
+INNER JOIN caja c ON c.idcaja = g.caja_idcaja
+WHERE g.sucursal_idsucursal = 16
+  AND c.nro = 2;
+`;
+
+  const [response] = await doQueryV2(sql, []);
+
+  return response;
 }
 
-function getForSucursal(idsucursal, callback) {
-  const sql = `SELECT * FROM caja c WHERE c.sucursal_idsucursal=? AND c.estado='ABIERTO' AND c.nro=2;`;
-  doQuery(sql, (err, results) => {
-    if (err) return callback(err);
-    callback(results[0]);
-  });
+async function getForSucursal(idsucursal, connection) {
+  const sql = `SELECT * FROM caja c WHERE c.sucursal_idsucursal=?  AND c.nro=2;`;
+
+  const [response] = await connection.query(sql, [idsucursal]);
+
+  return response;
 }
 
 function getBalance(idsucursal, callback) {
@@ -103,10 +71,37 @@ function getBalance(idsucursal, callback) {
   });
 }
 
+async function crearGasto(data, callback){
+  const {idsucursal, monto, fkmotivo} = data;
+
+  const _logic = async connection =>{
+    //get caja
+
+    const response = getForSucursal(idsucursal, connection)
+
+    if(response.length<1)
+    {
+      return {err:1, msg:"caja no encontrada"}
+    }
+
+    const idcaja = response[0].idcaja;
+
+    const response_gasto = await gastoDb.do_agregar_gasto_v2(data, connection)
+
+    return response_gasto.insertId;
+    
+  }
+
+  doTransaction(_logic, response=>{
+    callback(response)
+  })
+}
+
 module.exports = {
   create,
   getAll,
   GetOperacionesFF,
   getForSucursal,
   getBalance,
+  crearGasto,
 };

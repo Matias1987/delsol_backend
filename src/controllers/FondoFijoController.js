@@ -25,26 +25,19 @@ function crearFondoFijo(req, res) {
     });
 }
 
-// Update FondoFijo by ID
-function actualizarFondoFijo(req, res) {
-    FondoFijoService.updateFondoFijo({ id: req.params.id, data: req.body }, (err, result) => {
+// Create new Gasto
+function crearGasto(req, res) {
+    FondoFijoService.crearGasto(req.body, (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.json(result);
+        res.status(201).json(result);
     });
 }
 
-// Delete FondoFijo by ID
-function eliminarFondoFijo(req, res) {
-    FondoFijoService.deleteFondoFijo({ id: req.params.id }, (err, result) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: "FondoFijo deleted" });
-    });
-}
+
 
 module.exports = {
     obtenerFondoFijos,
     GetOperacionesFF,
     crearFondoFijo,
-    actualizarFondoFijo,
-    eliminarFondoFijo
+    crearGasto,
 };

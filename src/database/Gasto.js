@@ -1,5 +1,12 @@
-const { doQuery, escapeHelper } = require("./helpers/queriesHelper");
-const { obtenerCajaAbierta, obtenerFFSucursal } = require("./queries/cajaQueries");
+const {
+  doQuery,
+  escapeHelper,
+  doTransaction,
+} = require("./helpers/queriesHelper");
+const {
+  obtenerCajaAbierta,
+  obtenerFFSucursal,
+} = require("./queries/cajaQueries");
 const UsuarioDB = require("./Usuario");
 
 const lista_gastos_admin = (callback) => {
@@ -19,7 +26,6 @@ const lista_gastos_admin = (callback) => {
   doQuery(query, (resp) => {
     callback(resp.data);
   });
-
 };
 
 const obtener_gastos_sucursal = (idsucursal, callback) => {
@@ -33,7 +39,7 @@ const obtener_gastos_sucursal = (idsucursal, callback) => {
     `,
     (resp) => {
       return callback(resp.data);
-    }
+    },
   );
 };
 
@@ -48,7 +54,7 @@ const obtener_gastos_caja = (idcaja, callback) => {
     `,
     (resp) => {
       return callback(resp.data);
-    }
+    },
   );
 };
 
@@ -57,19 +63,18 @@ const obtener_gasto = (callback) => {
     return callback(resp.data);
   });
 };
-
+/*
 const do_agregar_gasto = (data, callback) => {
-  doQuery(obtenerCajaAbierta(data.sucursal_idsucursal),
-    (resp) => {
-      const _rows = resp.data;
-      if (_rows.length < 1) {
-        console.log("No hay caja!!!!!");
-        callback(null);
-        return;
-      } else {
-        const idcaja = _rows[0].idcaja;
+  doQuery(obtenerCajaAbierta(data.sucursal_idsucursal), (resp) => {
+    const _rows = resp.data;
+    if (_rows.length < 1) {
+      console.log("No hay caja!!!!!");
+      callback(null);
+      return;
+    } else {
+      const idcaja = _rows[0].idcaja;
 
-        var sql = `insert into gasto (
+      var sql = `insert into gasto (
                 caja_idcaja, 
                 usuario_idusuario,
                 concepto_gasto_idconcepto_gasto,
@@ -85,25 +90,64 @@ const do_agregar_gasto = (data, callback) => {
                 ${escapeHelper(data.comentarios)}
             )`;
 
-        doQuery(sql, (resp) => {
-          const result = resp.data; 
-          return callback(result.insertId);
-        });
-      }
+      doQuery(sql, (resp) => {
+        const result = resp.data;
+        return callback(result.insertId);
+      });
     }
+  });
+};*/
+
+const agregar_gasto = async (data, callback) => {
+  doTransaction(
+    async (connection) => {
+      await do_agregar_gasto_v2(data, connection);
+    },
+    (response) => {
+      callback(response);
+    },
   );
 };
 
-const agregar_gasto = (data, callback) => {
-do_agregar_gasto(data, callback);
+const do_agregar_gasto_v2 = async (data, connection) => {
+  const {
+    idcaja,
+    usuario_idusuario,
+    idmotivo,
+    monto,
+    sucursal_idsucursal,
+    comentarios,
+  } = data;
+
+  var sql = `insert into gasto (
+                caja_idcaja, 
+                usuario_idusuario,
+                concepto_gasto_idconcepto_gasto,
+                monto,
+                sucursal_idsucursal,
+                comentarios
+                ) values (
+                ?,  ?,  ?,  ?,  ?,  ?
+            )`;
+
+  const { response } = await connection.query(sql, [
+    idcaja,
+    usuario_idusuario,
+    idmotivo,
+    monto,
+    sucursal_idsucursal,
+    comentarios,
+  ]);
+
+  return response.insertId;
 };
 
-const anular_gasto = ({idgasto}, callback) => {
-	const query = `update gasto g set g.anulado=1 where g.idgasto = ${idgasto} limit 1`
-	doQuery(query,(response)=>{
-		callback(response.data);
-	})
-}
+const anular_gasto = ({ idgasto }, callback) => {
+  const query = `update gasto g set g.anulado=1 where g.idgasto = ${idgasto} limit 1`;
+  doQuery(query, (response) => {
+    callback(response.data);
+  });
+};
 
 module.exports = {
   obtener_gasto,
@@ -112,4 +156,5 @@ module.exports = {
   obtener_gastos_sucursal,
   obtener_gastos_caja,
   lista_gastos_admin,
+  do_agregar_gasto_v2,
 };
