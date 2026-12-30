@@ -1,6 +1,7 @@
 const mysql_connection = require("../lib/mysql_connection");
 const dbEgreso = require("../database/Egreso");
 const dbIngreso = require("../database/Ingreso");
+const { doTransaction, doQueryV2 } = require("./helpers/queriesHelper");
 
 const doQuery = (query, callback) => {
   const connection = mysql_connection.getConnection();
@@ -20,7 +21,7 @@ const generarTransferenciaCaja = (data, callback) => {
   //console.log("Agregar transferencia");
   //console.log(JSON.stringify(data));
   //return callback({}); //only for testing
-  dbEgreso.createEgreso(
+  dbEgreso.createEgresoV2(
     {
       idcaja: data.idCajaOrigen,
       monto: data.monto,
@@ -91,7 +92,7 @@ const generar_transferencia = (data, callback) => {
     callback(result);
   });
 };
-
+/*
 const obtener_transferencias_enviadas = (data, callback) => {
   const query = `SELECT tc.*, c1.nombre AS caja_origen, c2.nombre AS caja_destino 
                FROM transferencia_caja tc 
@@ -112,9 +113,79 @@ const obtener_transferencias_recibidas = (data, callback) => {
     callback(result);
   });
 };
+*/
+
+const obtener_transferencias_enviadas = async (idcaja, callback) => {
+  const query = `SELECT tc.*
+               FROM caja_master.cm_transferencia_caja tc 
+               WHERE tc.id_caja_origen = ?`;
+  const [resp] = await doQueryV2(query, [idcaja]);
+
+  callback(resp);
+};
+const obtener_transferencias_recibidas = async (idcaja, callback) => {
+  const query = `SELECT tc.*
+               FROM caja_master.cm_transferencia_caja tc 
+               WHERE tc.id_caja_destino = ?`;
+  const [resp] = await doQueryV2(query, [idcaja]);
+
+  callback(resp);
+};
+
+const generar_transferencia_v3 = (
+  { monto, idCajaDestino, idCajaOrigen, comentarios },
+  callback,
+) => {
+  const q = `insert into caja_master.cm_transferencia_caja
+    (
+      c_egreso_idegreso,
+      c_ingreso_idingreso,
+      monto, 
+      id_caja_origen, 
+      id_caja_destino,
+      fecha,
+      comentarios,
+      monto_real
+    )
+    values
+  (
+    ?,    ?,    ?,    ?,    ?,    date(now()),    ?,    ?
+  )`;
+
+  const __logic = async (connection) => {
+    //crear ingreso:
+    const respIngreso = await dbIngreso.crearIngresoV2(connection, {
+      idcaja: idCajaDestino,
+      fuente: "transferencia",
+      monto: monto,
+    });
+    //crear egreso
+    const respEgreso = await dbEgreso.doCreateEgreso(
+      { idcaja: idCajaOrigen, monto: 0 },
+      connection,
+    );
+
+    const res = await connection.query(q, [
+      respEgreso.insertId,
+      respIngreso.insertId,
+      monto,
+      idCajaOrigen,
+      idCajaDestino,
+      comentarios,
+      monto,
+    ]);
+
+    return res.insertId;
+  };
+
+  doTransaction(__logic, (response) => {
+    callback(response);
+  });
+};
 
 module.exports = {
   generarTransferenciaCaja,
   obtener_transferencias_enviadas,
   obtener_transferencias_recibidas,
+  generar_transferencia_v3,
 };

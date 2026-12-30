@@ -6,12 +6,12 @@ router.post("/",(req,res)=>{
     transferencia.agregar_transferencia(req,res)
 })
 
-router.get("/enviadas/:idsucursal/:idcaja",(req,res)=>{
+router.get("/enviadas/:idcaja",(req,res)=>{
     transferencia.obtener_transferencias_enviadas(req,res)
 })
 
 
-router.get("/recibidas/:idsucursal/:idcaja",(req,res)=>{
+router.get("/recibidas/:idcaja",(req,res)=>{
     transferencia.obtener_transferencias_recibidas(req,res)
 })
 

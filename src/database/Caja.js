@@ -43,12 +43,22 @@ const obtener_lista_cajas_sucursal = (idsucursal, callback) => {
 };
 
 const cerrarCaja = (idcaja, callback) => {
-  const query = `UPDATE caja c SET c.estado='CERRADO', c.control_pendiente=1 WHERE c.idcaja=${idcaja}`;
+  doTransaction(
+    (con) => {
+      doCerrarCaja(idcaja, con);
+    },
+    (response) => {
+      doQuery(insertEvento("CIERRE CAJA", 0, 0, idcaja, "CAJA"));
+      callback(response);
+    },
+  );
+};
 
-  doQuery(query, (resp) => {
-    callback(resp.data);
-  });
-  doQuery(insertEvento("CIERRE CAJA", 0, 0, idcaja, "CAJA"));
+const doCerrarCaja = async (idcaja, connection) => {
+  return await connection.query(
+    `UPDATE caja c SET c.estado='CERRADO', c.control_pendiente=1 WHERE c.idcaja=?`,
+    [idcaja],
+  );
 };
 
 const do_agregarCaja = (data, callback) => {
@@ -152,7 +162,7 @@ const obtener_cajas_fecha = (fecha, callback) => {
     sdo.caja_idcaja = c.idcaja AND
     s.idsucursal = c.sucursal_idsucursal AND 
     DATE(c.fecha)=DATE(${escapeHelper(fecha)});`;
-    
+
   doQuery(sql, (resp) => {
     const rows = resp.data || null;
     if (rows == null) {
@@ -218,7 +228,7 @@ const obtener_cajas_fecha_b = (fecha, callback) => {
             ) _o GROUP BY _o.caja_idcaja
     ) sdo ON sdo.caja_idcaja = q1.idcaja
 	 ;`;
-   
+
   doQuery(sql, (resp) => {
     const rows = resp.data || null;
     if (rows == null) {
@@ -528,6 +538,11 @@ const cambiar_estado_caja = ({ idcaja, estado }, callback) => {
   });
 };
 
+const modificar_caja_saldo = async ({ idcaja, monto }, connection) => {
+  const q = `update caja c set c.saldo = c.saldo - ? where c.idcaja = ?`;
+  return await connection.query(q, [monto, idcaja]);
+};
+
 module.exports = {
   agregarCaja,
   obtener_caja,
@@ -543,4 +558,6 @@ module.exports = {
   cambiar_estado_caja,
   obtener_cajas_fecha_b,
   obtener_caja_nro_v2,
+  doCerrarCaja,
+  modificar_caja_saldo,
 };

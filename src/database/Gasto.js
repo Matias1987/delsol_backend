@@ -149,6 +149,18 @@ const anular_gasto = ({ idgasto }, callback) => {
   });
 };
 
+const obtener_gastos_caja_v2 = async (idcaja, connection) => {
+  const q = `SELECT 
+    g.*, date_format(g.fecha_alta,'%d-%m-%y') as 'fecha_f', cg.nombre AS 'concepto_gasto'
+    FROM gasto g, concepto_gasto cg WHERE g.concepto_gasto_idconcepto_gasto = cg.idconcepto_gasto 
+    and g.caja_idcaja = ? AND
+    g.anulado=0
+    ORDER BY g.idgasto DESC;
+    `;
+
+    return await connection.query(q,[idcaja]);
+};
+
 module.exports = {
   obtener_gasto,
   agregar_gasto,
@@ -157,4 +169,5 @@ module.exports = {
   obtener_gastos_caja,
   lista_gastos_admin,
   do_agregar_gasto_v2,
+  obtener_gastos_caja_v2,
 };

@@ -6,26 +6,34 @@ const {
 } = require("./helpers/queriesHelper");
 
 async function createEgresoV2(params, callback) {
-  const { idcaja, idMotivo, monto, comentarios, fk_deuda } = params;
-  console.log("crear egreso")
+  console.log("#########[crear egreso v2]#########");
+  doTransaction(
+    async (connection) => {
+      const response = await doCreateEgreso(params, connection);
+      console.log(response);
+      return response;
+    },
+    (response) => {
+      callback(null, { id: response.insertId });
+    },
+  );
+}
+
+async function doCreateEgreso(
+  { idcaja, idMotivo, monto, comentarios, fk_deuda },
+  connection,
+) {
+  console.log("crear egreso");
   console.log(params);
   const _fk_deuda = fk_deuda || null;
   const _comentarios = comentarios ?? null;
-  const values = [idcaja, idMotivo, monto,_fk_deuda, _comentarios ];
+  const values = [idcaja, idMotivo, monto, _fk_deuda, _comentarios];
   const sql = `insert into 
   caja_master.cm_egreso (fk_caja, fk_motivo, monto, fk_deuda, comentarios) 
   values (?, ?, ?, ?, ?)`;
 
-  console.log(values);
-
-  
-
-  const response = await doQueryV2(sql, values);
-
-  callback(null, { id: response.insertId });
+  return await connection.query(sql, values);
 }
-
-
 
 // Read
 function getEgreso(params, callback) {
@@ -159,6 +167,7 @@ module.exports = {
   getEgresoList,
   createEgresoV2,
   listar_v2,
+  doCreateEgreso,
 };
 
 /**
