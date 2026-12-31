@@ -2,6 +2,7 @@ const mysql_connection = require("../lib/mysql_connection");
 const { doTransaction, doQueryV2 } = require("./helpers/queriesHelper");
 const gastoDb = require("./Gasto");
 const cajaDb = require("./Caja");
+const cajaMDb = require("./CajaMaster");
 const transferenciaDb = require("./TransferenciaCajaV2");
 // Create FondoFijo
 function create(params, callback) {
@@ -17,7 +18,6 @@ function create(params, callback) {
     if (result.length > 0) {
       return { error: 1, msg: "caja existente" };
     }
-
 
     const response = await connection.query(
       "insert into caja (sucursal_idsucursal, monto_inicial, estado, nro, saldo, saldo_minimo) values (?,?,?,?,?,?)",
@@ -36,9 +36,9 @@ async function getAll(idsucursal) {
   if (idsucursal) {
     sql += ` and s.idsucursal=${idsucursal}`;
   }
-  
+
   const [result] = await doQueryV2(sql, []);
-  
+
   return result;
 }
 
@@ -78,20 +78,23 @@ function getBalance(idsucursal, callback) {
 
 async function crearGasto(data, callback) {
   const { sucursal_idsucursal, monto } = data;
-  
+
   const _logic = async (connection) => {
     //get caja
-   
+
     const response = await getForSucursal(sucursal_idsucursal, connection);
 
     if (response.length < 1) {
-      console.log( "caja no encontrada" )
+      console.log("caja no encontrada");
       return { err: 1, msg: "caja no encontrada" };
     }
 
     const idcaja = response[0].idcaja;
 
-    const response_gasto = await gastoDb.do_agregar_gasto_v2({...data, idcaja}, connection);
+    const response_gasto = await gastoDb.do_agregar_gasto_v2(
+      { ...data, idcaja },
+      connection,
+    );
 
     //actualizar saldo caja
     await cajaDb.modificar_caja_saldo({ idcaja, monto: -monto }, connection);
@@ -104,19 +107,18 @@ async function crearGasto(data, callback) {
   });
 }
 
-function getGastosFF( idsucursal , callback) {
-  
+function getGastosFF(idsucursal, callback) {
   const _logic = async (connection) => {
     const resp = await getForSucursal(idsucursal, connection);
-    
+
     if (resp.length < 1) {
       return [];
     }
     const idcaja = resp[0].idcaja;
-    
+
     //get gastos
     const gastos = await gastoDb.obtener_gastos_caja_v2(idcaja, connection);
-    
+
     return gastos[0];
   };
 
@@ -139,7 +141,8 @@ const cerrarFF = async (idsucursal, callback) => {
 
     if (+caja.saldo > 0) {
       //get caja master
-      const id_caja_master = 0;
+      const cc = cajaMDb.getCajaMasterV2(connection);
+      const id_caja_master = cc[0][0].idcaja;
       //generar transferencia de caja ff a caja central
       transferenciaDb.generar_transferencia_v3(
         {

@@ -7,5 +7,5 @@ router.post("/", controller.crearFondoFijo);
 router.post("/gasto/", controller.crearGasto);            
 router.post("/operaciones", controller.GetOperacionesFF);
 router.get("/gastosff/:idsucursal", controller.getGastosFF)
-router.get("/cerrar/:idsucursal", controller.getGastosFF)
+router.get("/cerrar/:idsucursal", controller.cerrarCajaFF)
 module.exports = router;
