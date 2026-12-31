@@ -6,10 +6,11 @@ const transferenciaDb = require("./TransferenciaCajaV2");
 // Create FondoFijo
 function create(params, callback) {
   const { idsucursal, saldo, saldoMinimo } = params;
+
   const _logic = async (connection) => {
     //ver si ya existe
     const [result] = await connection.query(
-      "select * from caja c where c.sucursal_idsucursal= ? and c.nro=2",
+      "select * from caja c where c.sucursal_idsucursal= ? and c.nro=2 and c.estado='ABIERTA'",
       [idsucursal],
     );
 
@@ -17,12 +18,6 @@ function create(params, callback) {
       return { error: 1, msg: "caja existente" };
     }
 
-    console.log(
-      connection.format(
-        "insert into caja (sucursal_idsucursal, monto_inicial, estado, nro, saldo, saldo_minimo) values (?,?,?,?,?,?)",
-        [idsucursal, 0, "ABIERTA", 2, saldo, saldoMinimo],
-      ),
-    );
 
     const response = await connection.query(
       "insert into caja (sucursal_idsucursal, monto_inicial, estado, nro, saldo, saldo_minimo) values (?,?,?,?,?,?)",
@@ -37,12 +32,13 @@ function create(params, callback) {
 
 // Get all FondoFijo
 async function getAll(idsucursal) {
-  let sql = `SELECT s.nombre, c.idcaja, s.idsucursal, c.saldo, c.saldo_minimo, c.estado FROM caja c inner join sucursal s on s.idsucursal = c.sucursal_idsucursal where c.nro=2`;
+  let sql = `SELECT s.nombre, c.idcaja, s.idsucursal, c.saldo, c.saldo_minimo, c.estado FROM caja c inner join sucursal s on s.idsucursal = c.sucursal_idsucursal where c.nro=2 and c.estado='ABIERTA'`;
   if (idsucursal) {
     sql += ` and s.idsucursal=${idsucursal}`;
   }
+  
   const [result] = await doQueryV2(sql, []);
-  console.log(result);
+  
   return result;
 }
 
@@ -61,7 +57,7 @@ WHERE g.sucursal_idsucursal = 16
 }
 
 async function getForSucursal(idsucursal, connection) {
-  const sql = `SELECT * FROM caja c WHERE c.sucursal_idsucursal=?  AND c.nro=2;`;
+  const sql = `SELECT * FROM caja c WHERE c.sucursal_idsucursal=?  AND c.nro=2 AND c.estado='ABIERTA' order by c.idcaja desc limit 1;`;
 
   const [response] = await connection.query(sql, [idsucursal]);
 
@@ -81,23 +77,24 @@ function getBalance(idsucursal, callback) {
 }
 
 async function crearGasto(data, callback) {
-  const { idsucursal, monto, fkmotivo } = data;
-
+  const { sucursal_idsucursal, monto } = data;
+  
   const _logic = async (connection) => {
     //get caja
-
-    const response = getForSucursal(idsucursal, connection);
+   
+    const response = await getForSucursal(sucursal_idsucursal, connection);
 
     if (response.length < 1) {
+      console.log( "caja no encontrada" )
       return { err: 1, msg: "caja no encontrada" };
     }
 
     const idcaja = response[0].idcaja;
 
-    const response_gasto = await gastoDb.do_agregar_gasto_v2(data, connection);
+    const response_gasto = await gastoDb.do_agregar_gasto_v2({...data, idcaja}, connection);
 
     //actualizar saldo caja
-    cajaDb.modificar_caja_saldo({ idcaja, monto }, connection);
+    await cajaDb.modificar_caja_saldo({ idcaja, monto: -monto }, connection);
 
     return response_gasto.insertId;
   };
@@ -107,23 +104,23 @@ async function crearGasto(data, callback) {
   });
 }
 
-function getGastosFF({ idsucursal }, callback) {
-  console.log("#####[get gastos ff]#####");
+function getGastosFF( idsucursal , callback) {
+  
   const _logic = async (connection) => {
     const resp = await getForSucursal(idsucursal, connection);
-    console.log(resp);
+    
     if (resp.length < 1) {
       return [];
     }
     const idcaja = resp[0].idcaja;
+    
     //get gastos
     const gastos = await gastoDb.obtener_gastos_caja_v2(idcaja, connection);
-    console.log(gastos);
-    return gastos;
+    
+    return gastos[0];
   };
 
   doTransaction(_logic, (response) => {
-    console.log(response);
     callback(response);
   });
 }

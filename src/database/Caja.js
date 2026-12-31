@@ -539,7 +539,7 @@ const cambiar_estado_caja = ({ idcaja, estado }, callback) => {
 };
 
 const modificar_caja_saldo = async ({ idcaja, monto }, connection) => {
-  const q = `update caja c set c.saldo = c.saldo - ? where c.idcaja = ?`;
+  const q = `update caja c set c.saldo = c.saldo + ? where c.idcaja = ?`;
   return await connection.query(q, [monto, idcaja]);
 };
 

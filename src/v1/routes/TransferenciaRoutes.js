@@ -6,6 +6,10 @@ router.post("/",(req,res)=>{
     transferencia.agregar_transferencia(req,res)
 })
 
+router.post("/desde_cc/",(req,res)=>{
+    transferencia.agregar_transferencia_desde_ccentral(req,res)
+})
+
 router.get("/enviadas/:idcaja",(req,res)=>{
     transferencia.obtener_transferencias_enviadas(req,res)
 })

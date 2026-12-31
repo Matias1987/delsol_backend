@@ -1,4 +1,5 @@
 const mysql_connection = require("../lib/mysql_connection");
+const { doQueryV2 } = require("./helpers/queriesHelper");
 const tc2 = require("./TransferenciaCajaV2");
 const doQuery = (query, callback) => {
   //console.log(query);
@@ -26,8 +27,12 @@ function getCajaMaster(callback) {
     callback(results[0].idcaja);
   });
 }
+async function getCajaMasterV2(connection) {
+  const query = `SELECT c.* FROM caja c WHERE c.nro=3 AND c.estado='ABIERTA'; `;
+  return await connection.query(query);
+}
 
-function getBalance({fullList},callback) {
+function getBalance({ fullList }, callback) {
   getCajaMaster((idCajaMaster) => {
     console.log("Caja master id: ", idCajaMaster);
     if (!idCajaMaster) return callback(null);
@@ -46,7 +51,7 @@ function getBalance({fullList},callback) {
                             'e' as 'tipo',
                             e.fecha, 
                             e.monto
-                          FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} AND DATE(e.fecha)<DATE(NOW())  AND ${fullList ? 'FALSE' : 'TRUE'} 
+                          FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} AND DATE(e.fecha)<DATE(NOW())  AND ${fullList ? "FALSE" : "TRUE"} 
                           union
                           SELECT 
                             'i' as 'tipo',
@@ -56,7 +61,7 @@ function getBalance({fullList},callback) {
                           caja_master.cm_ingreso i left join caja_master.cm_transferencia_caja tc on tc.c_ingreso_idingreso = i.idingreso
                           WHERE 
                           i.fk_caja=${idCajaMaster} AND 
-                          DATE(i.fecha)<DATE(NOW()) AND ${fullList ? 'FALSE' : 'TRUE'} 
+                          DATE(i.fecha)<DATE(NOW()) AND ${fullList ? "FALSE" : "TRUE"} 
 
                         ) o1
                       
@@ -79,7 +84,7 @@ function getBalance({fullList},callback) {
                           e.monto, 
                           cg.nombre as 'detalle' ,
                           0 as 'ref_id'
-                        FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} and ${fullList? 'TRUE' : 'date(e.fecha) = date(now())'}
+                        FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} and ${fullList ? "TRUE" : "date(e.fecha) = date(now())"}
                         union
                         SELECT 
                           i.fecha, 
@@ -90,13 +95,13 @@ function getBalance({fullList},callback) {
                           i.comentarios as 'detalle',
                           if(tc.id_transferencia is null, 0 , tc.id_caja_origen) as 'ref_id'
                           FROM 
-                          caja_master.cm_ingreso i left join caja_master.cm_transferencia_caja tc on tc.c_ingreso_idingreso = i.idingreso WHERE ${fullList ? 'TRUE' : 'date(i.fecha) = date(now())'} AND i.fk_caja=${idCajaMaster}
+                          caja_master.cm_ingreso i left join caja_master.cm_transferencia_caja tc on tc.c_ingreso_idingreso = i.idingreso WHERE ${fullList ? "TRUE" : "date(i.fecha) = date(now())"} AND i.fk_caja=${idCajaMaster}
                       ) o
                       ORDER BY o.fecha asc
                       )
                       ) oo ORDER BY oo.fecha asc 
                     `;
-   // console.log("Balance query: ", query);
+    // console.log("Balance query: ", query);
 
     doQuery(query, (results) => {
       if (!results) return callback(null);
@@ -202,4 +207,5 @@ module.exports = {
   marcarCajaComoControlada,
   //generarTransferenciaACajaMaster,
   getCajaMaster,
+  getCajaMasterV2,
 };

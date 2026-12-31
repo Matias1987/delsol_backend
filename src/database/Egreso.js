@@ -6,11 +6,9 @@ const {
 } = require("./helpers/queriesHelper");
 
 async function createEgresoV2(params, callback) {
-  console.log("#########[crear egreso v2]#########");
   doTransaction(
     async (connection) => {
       const response = await doCreateEgreso(params, connection);
-      console.log(response);
       return response;
     },
     (response) => {
@@ -23,8 +21,6 @@ async function doCreateEgreso(
   { idcaja, idMotivo, monto, comentarios, fk_deuda },
   connection,
 ) {
-  console.log("crear egreso");
-  console.log(params);
   const _fk_deuda = fk_deuda || null;
   const _comentarios = comentarios ?? null;
   const values = [idcaja, idMotivo, monto, _fk_deuda, _comentarios];
@@ -149,9 +145,8 @@ const listar_v2 = async (
 
     sql += ` ORDER BY e.fecha DESC`;
 
-    //console.log(connection.format(sql))
     const [rows] = await connection.query(sql, params);
-    console.log(rows);
+
     return rows;
   };
   doTransaction(logic, (response) => {

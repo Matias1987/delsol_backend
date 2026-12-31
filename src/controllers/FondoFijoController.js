@@ -41,7 +41,6 @@ function getGastosFF(req, res) {
     params: { idsucursal },
   } = req;
   FondoFijoService.getGastosFF(idsucursal, (response) => {
-    console.log(response);
     res.status(201).json(response);
   });
 }
@@ -51,7 +50,6 @@ function cerrarCajaFF(req, res) {
     params: { idsucursal },
   } = req;
   FondoFijoService.cerrarCajaFF(idsucursal, (response) => {
-    console.log(response);
     res.status(201).json(response);
   });
 }

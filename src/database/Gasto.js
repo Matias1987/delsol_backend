@@ -130,7 +130,7 @@ const do_agregar_gasto_v2 = async (data, connection) => {
                 ?,  ?,  ?,  ?,  ?,  ?
             )`;
 
-  const { response } = await connection.query(sql, [
+  const  response  = await connection.query(sql, [
     idcaja,
     usuario_idusuario,
     idmotivo,
@@ -138,8 +138,19 @@ const do_agregar_gasto_v2 = async (data, connection) => {
     sucursal_idsucursal,
     comentarios,
   ]);
+  console.log("############ insert gasto")
+  console.log(
+    connection.format(sql, [
+      idcaja,
+      usuario_idusuario,
+      idmotivo,
+      monto,
+      sucursal_idsucursal,
+      comentarios,
+    ]),
+  );
 
-  return response.insertId;
+  return response[0].insertId;
 };
 
 const anular_gasto = ({ idgasto }, callback) => {
@@ -157,8 +168,9 @@ const obtener_gastos_caja_v2 = async (idcaja, connection) => {
     g.anulado=0
     ORDER BY g.idgasto DESC;
     `;
+    console.log(q)
 
-    return await connection.query(q,[idcaja]);
+  return await connection.query(q, [idcaja]);
 };
 
 module.exports = {

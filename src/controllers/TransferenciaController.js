@@ -7,6 +7,14 @@ const agregar_transferencia = (req, res) => {
   });
 };
 
+
+const agregar_transferencia_desde_ccentral = (req, res) => {
+  const { body } = req;
+  transferenciaService.agregar_transferencia_desde_ccentral(body, (id) => {
+    res.status(201).send({ status: "OK", data: id });
+  });
+};
+
 const obtener_transferencias_enviadas = (req, res) => {
   const {
     params: { idcaja },
@@ -31,4 +39,5 @@ module.exports = {
   agregar_transferencia,
   obtener_transferencias_enviadas,
   obtener_transferencias_recibidas,
+  agregar_transferencia_desde_ccentral,
 };
