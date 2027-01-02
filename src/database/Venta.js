@@ -304,7 +304,26 @@ const lista_venta_sucursal_estado = async (data, callback) => {
 
   let limit = typeof data.limit === "undefined" ? -1 : +data.limit;
 
-  const {query, values} = venta_queries.queryListaVentasSucursalEstado
+/*  const {query, values} = venta_queries.queryListaVentasSucursalEstado
+(
+    idsucursal,
+    typeof data.estado === "undefined" ? "" : data.estado,
+    typeof data.tipo === "undefined" ? "" : data.tipo,
+    idmedico,
+    iddestinatario,
+    idcliente,
+    idventa,
+    typeof data.en_laboratorio === "undefined" ? "" : data.en_laboratorio,
+    fecha,
+    idusuario,
+    typeof data.estado_taller === "undefined" ? "" : data.estado_taller,
+    evitar_ingresados,
+    evitar_anulados,
+    estado_trabajo,
+    limit,
+  );*/
+
+  const q = venta_queries.queryListaVentasSucursalEstado
 (
     idsucursal,
     typeof data.estado === "undefined" ? "" : data.estado,
@@ -323,7 +342,7 @@ const lista_venta_sucursal_estado = async (data, callback) => {
     limit,
   );
 
-  const result = await doQueryV2(query, values);
+  const result = await doQueryV2(q);
 
   callback(result[0]);
 };
