@@ -515,6 +515,66 @@ const queryListaVentasSucursalEstadoV2 = (
   return {query, values};
 };
 
+const queryListaVentasSucursalEstado = (
+        idsucursal="",
+        estado="",
+        tipo="",
+        medico_idmedico="",
+        fk_destinatario="",
+        cliente_idcliente="",
+        id="",
+        en_laboratorio="",
+        fecha="",
+        idusuario="",
+        estado_taller="",
+        evitar_ingresados=0,
+        evitar_anulados=0,
+        estado_trabajo='',
+        limit=-1
+        ) => (
+        `SELECT
+        v.idventa,
+        CONCAT(c.apellido,', ',c.nombre) AS 'cliente',
+        u.nombre AS 'vendedor',
+        v.estado,
+        v.tipo,
+        v.monto_total as 'monto',
+        date_format(v.fecha, '%d-%m-%y') AS 'fecha',
+        DATE_FORMAT(v.fecha_retiro, '%d-m%-%y') AS 'fecha_retiro',
+        v.sucursal_idsucursal,
+        v.cliente_idcliente,
+        v.en_laboratorio,
+        s.nombre as 'sucursal',
+        if(v.en_laboratorio=1, if(v.estado_taller='LAB', 'LABORATORIO', v.estado_taller) , 'SUCURSAL') as 'estado_taller',
+        if(tt.idventa is NULL,-1 , tt.idtrabajo) as 'idtrabajo',
+    if(tt.idventa is NULL, '' , tt.tipo_trabajo) as 'tipo_trabajo',
+    if(tt.idventa is NULL, '' , if(tt.estado='LAB', 'LABORATORIO', tt.estado)) as 'estado_trabajo'
+        FROM
+        venta v LEFT JOIN trabajo tt ON tt.idventa = v.idventa and (case when '${estado_trabajo}'='' then true else tt.estado='${estado_trabajo}' end),
+        cliente c,
+        usuario u,
+        sucursal s,
+    caja ca
+WHERE
+        v.caja_idcaja = ca.idcaja AND
+        s.idsucursal = v.sucursal_idsucursal AND
+        v.cliente_idcliente = c.idcliente AND
+        v.usuario_idusuario = u.idusuario AND
+        (case when '${evitar_anulados}'='1' then v.estado<>'ANULADO' else true end) AND
+        (case when '${evitar_ingresados}'='1' then v.estado<>'INGRESADO' else true end) AND
+        (case when '${idsucursal}'<>'' then v.sucursal_idsucursal = '${idsucursal}' else true end) AND
+        (case when '${estado}'<>'' then v.estado = '${estado}' ELSE TRUE END) AND
+        (case when '${tipo}'<>'' then v.tipo = '${tipo}' ELSE TRUE END) AND
+        (case when '${cliente_idcliente}'<>'' then (v.cliente_idcliente = '${cliente_idcliente}' or v.fk_destinatario = '${cliente_idcliente}') ELSE TRUE END) AND
+        (case when '${medico_idmedico}'<>'' then v.medico_idmedico = '${medico_idmedico}' ELSE TRUE END) AND
+        (case when '${id}'<>'' then v.idventa = '${id}' ELSE TRUE END) AND
+        (case when '${en_laboratorio}'<>'' then v.en_laboratorio='${en_laboratorio}'  ELSE TRUE END) AND
+        (case when '${fecha}' <> '' then date(ca.fecha) =  date('${fecha=='' ? '1970-1-1' : fecha}') else true end) AND
+        (case when '${idusuario}'<> '' then v.usuario_idusuario = '${idusuario}' else true end) AND
+        (case when '${estado_taller}'<>'' && v.tipo<>7 then v.estado_taller = '${estado_taller}' else true end)
+        ORDER by v.idventa desc ${limit!=-1 ? 'limit 300' : ''};
+        `
+)
 
 
 const queryListaVentaStock = (ventaId, trabajoId) => {
@@ -622,4 +682,5 @@ module.exports = {
   queryDescontarStockVenta,
   queryRestaurarStockVenta,
   venta_insert_query_v2,
+  queryListaVentasSucursalEstado,
 };

@@ -304,7 +304,8 @@ const lista_venta_sucursal_estado = async (data, callback) => {
 
   let limit = typeof data.limit === "undefined" ? -1 : +data.limit;
 
-  const {query, values} = venta_queries.queryListaVentasSucursalEstadoV2(
+  const {query, values} = venta_queries.queryListaVentasSucursalEstado
+(
     idsucursal,
     typeof data.estado === "undefined" ? "" : data.estado,
     typeof data.tipo === "undefined" ? "" : data.tipo,
