@@ -129,15 +129,29 @@ const obtener_transferencias_recibidas = async (idcaja, callback) => {
 };
 
 const generar_transferencia_v3 = (
-  {
-    monto,
-    idCajaDestino,
-    idCajaOrigen,
-    comentarios,
-    desde_caja_central = false,
-  },
+  data,
   callback,
 ) => {
+
+  const __logic = async (connection) => {
+    do_transferencia_caja(data, connection)
+  };
+
+  doTransaction(__logic, (response) => {
+    callback(response);
+  });
+};
+
+const do_transferencia_caja = async ({
+  monto,
+  idCajaDestino,
+  idCajaOrigen,
+  comentarios,
+  desde_caja_central = false
+}, connection) => {
+
+  let _idCajaOrigen = idCajaOrigen;
+
   const q = `insert into caja_master.cm_transferencia_caja
     (
       c_egreso_idegreso,
@@ -154,52 +168,50 @@ const generar_transferencia_v3 = (
     ?,    ?,    ?,    ?,    ?,    date(now()),    ?,    ?
   )`;
 
-  let _idCajaOrigen = idCajaOrigen;
+  if (desde_caja_central) {
+    //get caja central
+    const cc = await dbCajaM.getCajaMasterV2(connection);
 
-  const __logic = async (connection) => {
-    if (desde_caja_central) {
-      //get caja central
-      const cc = await dbCajaM.getCajaMasterV2(connection);
+    _idCajaOrigen = cc[0][0].idcaja;
+  }
 
-      _idCajaOrigen = cc[0][0].idcaja;
-    }
-
-    //crear ingreso:
-    const respIngresoId = await dbIngreso.crearIngresoV2(connection, {
-      idcaja: idCajaDestino,
-      fuente: "transferencia",
-      monto: monto,
-    });
-    //update saldo caja destino
-    await dbCaja.modificar_caja_saldo(
-      { idcaja: idCajaDestino, monto: monto },
-      connection,
-    );
-    //crear egreso
-    const respEgreso = await dbEgreso.doCreateEgreso(
-      { idcaja: _idCajaOrigen, monto: monto, comentarios: "", idMotivo: null },
-      connection,
-    );
-
-    const res = await connection.query(q, [
-      respEgreso[0].insertId,
-      respIngresoId,
-      monto,
-      _idCajaOrigen,
-      idCajaDestino,
-      comentarios,
-      monto,
-    ]);
-
-    return res.insertId;
-  };
-
-  doTransaction(__logic, (response) => {
-    callback(response);
+  //crear ingreso:
+  const respIngresoId = await dbIngreso.crearIngresoV2(connection, {
+    idcaja: idCajaDestino,
+    fuente: "transferencia",
+    monto: monto,
   });
-};
+  //update saldo caja destino
+  await dbCaja.modificar_caja_saldo(
+    { idcaja: idCajaDestino, monto: monto },
+    connection,
+  );
+  //update saldo caja origen
+  await dbCaja.modificar_caja_saldo(
+    { idcaja: _idCajaOrigen, monto: -monto },
+    connection,
+  );
+  //crear egreso
+  const respEgreso = await dbEgreso.doCreateEgreso(
+    { idcaja: _idCajaOrigen, monto: monto, comentarios: comentarios, idMotivo: null },
+    connection,
+  );
+
+  const res = await connection.query(q, [
+    respEgreso[0].insertId,
+    respIngresoId,
+    monto,
+    _idCajaOrigen,
+    idCajaDestino,
+    comentarios,
+    monto,
+  ]);
+
+  return res.insertId;
+}
 
 module.exports = {
+  do_transferencia_caja,
   generarTransferenciaCaja,
   obtener_transferencias_enviadas,
   obtener_transferencias_recibidas,

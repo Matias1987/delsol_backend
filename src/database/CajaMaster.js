@@ -51,14 +51,14 @@ function getBalance({ fullList }, callback) {
                             'e' as 'tipo',
                             e.fecha, 
                             e.monto
-                          FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} AND DATE(e.fecha)<DATE(NOW())  AND ${fullList ? "FALSE" : "TRUE"} 
-                          union
+                          FROM caja_master.cm_egreso e WHERE e.fk_caja=${idCajaMaster} AND DATE(e.fecha)<DATE(NOW())  AND ${fullList ? "FALSE" : "TRUE"} 
+                          union all
                           SELECT 
                             'i' as 'tipo',
                             i.fecha, 
                             i.monto
                           FROM 
-                          caja_master.cm_ingreso i left join caja_master.cm_transferencia_caja tc on tc.c_ingreso_idingreso = i.idingreso
+                          caja_master.cm_ingreso i 
                           WHERE 
                           i.fk_caja=${idCajaMaster} AND 
                           DATE(i.fecha)<DATE(NOW()) AND ${fullList ? "FALSE" : "TRUE"} 
@@ -82,10 +82,10 @@ function getBalance({ fullList }, callback) {
                           date_format(e.fecha, '%d-%m-%y') AS 'fecha_f',  
                           'EGRESO' AS 'tipo', 
                           e.monto, 
-                          cg.nombre as 'detalle' ,
+                          if(cg.idconcepto_gasto is null, '', cg.nombre) as 'detalle' ,
                           0 as 'ref_id'
-                        FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} and ${fullList ? "TRUE" : "date(e.fecha) = date(now())"}
-                        union
+                        FROM caja_master.cm_egreso e left join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo WHERE e.fk_caja=${idCajaMaster} and ${fullList ? "TRUE" : "date(e.fecha) = date(now())"}
+                        union all
                         SELECT 
                           i.fecha, 
                           i.idingreso AS 'id', 
@@ -101,7 +101,7 @@ function getBalance({ fullList }, callback) {
                       )
                       ) oo ORDER BY oo.fecha asc 
                     `;
-    // console.log("Balance query: ", query);
+   //  console.log("Balance query: ", query);
 
     doQuery(query, (results) => {
       if (!results) return callback(null);

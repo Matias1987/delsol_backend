@@ -121,8 +121,8 @@ const listar_v2 = async (
       e.fecha,
       e.activo,
       e.fk_motivo,
-      cg.nombre as motivo
-    FROM caja_master.cm_egreso e inner join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo
+      if(cg.idconcepto_gasto is null, '', cg.nombre) as motivo
+    FROM caja_master.cm_egreso e left join concepto_gasto cg on cg.idconcepto_gasto = e.fk_motivo
     WHERE e.activo = 1
   `;
 

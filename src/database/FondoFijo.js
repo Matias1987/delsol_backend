@@ -128,6 +128,8 @@ function getGastosFF(idsucursal, callback) {
 }
 
 const cerrarFF = async (idsucursal, callback) => {
+  console.log("/*****[CIERRE DE FF]******/")
+  console.log(idsucursal)
   const _logic = async (connection) => {
     //get current caja
     const resp = await getForSucursal(idsucursal, connection);
@@ -138,13 +140,21 @@ const cerrarFF = async (idsucursal, callback) => {
     }
 
     const caja = resp[0];
-
+    console.log("obtencion de caja")
     if (+caja.saldo > 0) {
       //get caja master
-      const cc = cajaMDb.getCajaMasterV2(connection);
+      const cc = await cajaMDb.getCajaMasterV2(connection);
+      console.log(cc)
       const id_caja_master = cc[0][0].idcaja;
       //generar transferencia de caja ff a caja central
-      transferenciaDb.generar_transferencia_v3(
+      console.log("creacion de transferencia de saldo: ");
+      console.log(JSON.stringify({
+        monto: caja.saldo,
+        idCajaDestino: id_caja_master,
+        idCajaOrigen: caja.idcaja,
+        comentarios: "Saldo al cierre fondo fijo.",
+      }))
+      await transferenciaDb.do_transferencia_caja(
         {
           monto: caja.saldo,
           idCajaDestino: id_caja_master,
@@ -153,8 +163,10 @@ const cerrarFF = async (idsucursal, callback) => {
         },
         connection,
       );
-    }
 
+      //await cajaDb.modificar_caja_saldo({ idcaja: caja.idcaja, monto: -caja.saldo }, connection);
+    }
+    console.log("cierre de caja")
     await cajaDb.doCerrarCaja(caja.idcaja, connection);
 
     return { ok: 1, msg: "caja cerrada" };
